@@ -16,8 +16,10 @@ Select a key style, then choose **Enable keying**. The keying button captures in
 | Key style | Keyboard | XIAO RP2040 |
 | --- | --- | --- |
 | Straight key | Hold Space | Straight mode (red LED), D6 sends Space |
-| Single paddle, Iambic A, Iambic B | Z for dit, X for dah | Paddle mode (green LED), D6 sends F9 and D7 sends F10 |
+| Single paddle, Iambic A, Iambic B | Z for dit, X for dah | Paddle mode (green LED), D6 sends Z and D7 sends X |
 
-Press the XIAO's D8 button to change the firmware mode and select the corresponding key style in the console. The browser uses the keyboard press and release events from the adapter. Straight-key decoding uses the browser's event timestamps. The XIAO's optional F11/F12 precision frames are specific to the Android trainer. If a browser reserves those function keys for shortcuts, set `SEND_PRECISION_HID = False` in the XIAO firmware when using it with the web console.
+For the XIAO, back up your current firmware and copy the [browser version of code.py](firmware/xiao-browser/code.py) to the root of `CIRCUITPY`. It uses the same CircuitPython `adafruit_hid` library and D6/D7/D8/GND wiring as the Android version. It sends only Space, Z, and X. Keep the Android code for Retroid use if you need its F9/F10 bindings or precision frames.
+
+Press the XIAO's D8 button to change the firmware mode and select the corresponding key style in the console. Straight-key decoding uses the browser's keyboard event timestamps.
 
 To calibrate a straight key, select **Calibrate straight key** and send five comfortable dits on Space or the XIAO. The median dit duration sets the console's character WPM for practice.

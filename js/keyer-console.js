@@ -2,13 +2,11 @@ import { Sidetone } from './core/audio.js';
 import { LiveDecoder } from './core/decoder.js';
 import { PaddleKeyer, calibrateWpm, classifyClosure } from './core/keyer.js';
 
-const paddleKeys = new Map([['KeyZ', '.'], ['KeyX', '-'], ['F9', '.'], ['F10', '-']]);
-const frameKey = /^F(?:[1-9]|1[0-8])$/;
+const paddleKeys = new Map([['KeyZ', '.'], ['KeyX', '-']]);
 const sampleCount = 5;
 
 function keyboardCode(event) {
   if (event.code === 'Space' || event.key === ' ' || event.key === 'Spacebar') return 'Space';
-  if (frameKey.test(event.key)) return event.key;
   if (paddleKeys.has(event.code)) return event.code;
   if (event.key.toLowerCase() === 'z') return 'KeyZ';
   if (event.key.toLowerCase() === 'x') return 'KeyX';
@@ -55,7 +53,7 @@ export function mountKeyer({ getSignal, onEnable, onCalibrated }) {
     calibrate.disabled = !straight;
     hint.textContent = straight
       ? 'Hold Space or use the XIAO in Straight mode. Press Escape to stop keying.'
-      : 'Z or XIAO F9 sends dits. X or XIAO F10 sends dahs. Press Escape to stop keying.';
+      : 'Z sends dits and X sends dahs. The XIAO web firmware sends the same keys. Press Escape to stop keying.';
   }
 
   function disarm(message = 'Keying off.') {
@@ -132,12 +130,13 @@ export function mountKeyer({ getSignal, onEnable, onCalibrated }) {
       disarm();
       return;
     }
+    if (pressed && (event.ctrlKey || event.metaKey || event.altKey)) return;
     const code = keyboardCode(event);
     const straight = mode.value === 'straight';
     const element = straight ? code === 'Space' && 'straight' : paddleKeys.get(code);
-    if (!element && !(straight && frameKey.test(code))) return;
+    if (!element) return;
     event.preventDefault();
-    if (!element || !active || event.repeat) return;
+    if (!active || event.repeat) return;
     const now = performance.now();
     const at = event.timeStamp > 0 && event.timeStamp <= now ? event.timeStamp : now;
 
