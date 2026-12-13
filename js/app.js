@@ -86,6 +86,7 @@ function loadSettings() {
     if (key === 'characterWpm') sliderSettings[1].input.max = input.value;
     input.addEventListener('input', () => {
       refreshSettings();
+      if (key === 'volume') player.setVolume(settings.volume / 100);
       try {
         localStorage.setItem(storageKey, JSON.stringify(settings));
       } catch {

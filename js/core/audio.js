@@ -2,6 +2,13 @@ export const defaultAudio = Object.freeze({ frequency: 600, volume: 0.7 });
 
 const envelopeSeconds = 0.004;
 const scheduleAheadSeconds = 0.05;
+const volumeTimeConstant = 0.01;
+
+function validateVolume(volume) {
+  if (!Number.isFinite(volume) || volume < 0 || volume > 1) {
+    throw new RangeError('Volume must be between zero and one.');
+  }
+}
 
 export function scheduleMorse(context, destination, timeline, start, {
   frequency = defaultAudio.frequency,
@@ -10,9 +17,7 @@ export function scheduleMorse(context, destination, timeline, start, {
   if (!Number.isFinite(frequency) || frequency <= 0 || frequency >= context.sampleRate / 2) {
     throw new RangeError('Tone frequency must be positive and below half the sample rate.');
   }
-  if (!Number.isFinite(volume) || volume < 0 || volume > 1) {
-    throw new RangeError('Volume must be between zero and one.');
-  }
+  validateVolume(volume);
 
   const oscillator = context.createOscillator();
   const envelope = context.createGain();
@@ -49,10 +54,13 @@ export class MorsePlayer {
   #context;
   #active;
   #request = 0;
+  #volume = defaultAudio.volume;
 
-  async play(timeline, options, onEnded = () => {}) {
+  async play(timeline, { frequency, volume = this.#volume } = {}, onEnded = () => {}) {
+    validateVolume(volume);
     this.stop();
     if (!timeline.tones.length) return false;
+    this.#volume = volume;
     const request = this.#request;
 
     const AudioContext = globalThis.AudioContext || globalThis.webkitAudioContext;
@@ -63,7 +71,10 @@ export class MorsePlayer {
     if (request !== this.#request) return false;
 
     const start = context.currentTime + scheduleAheadSeconds;
-    const active = scheduleMorse(context, context.destination, timeline, start, options);
+    const active = scheduleMorse(context, context.destination, timeline, start, {
+      frequency,
+      volume: this.#volume,
+    });
     this.#active = active;
     active.oscillator.addEventListener('ended', () => {
       if (this.#active !== active) return;
@@ -71,6 +82,15 @@ export class MorsePlayer {
       onEnded();
     }, { once: true });
     return true;
+  }
+
+  setVolume(volume) {
+    validateVolume(volume);
+    this.#volume = volume;
+    if (this.#active) {
+      const time = this.#context.currentTime;
+      this.#active.output.gain.setTargetAtTime(volume, time, volumeTimeConstant);
+    }
   }
 
   stop() {
