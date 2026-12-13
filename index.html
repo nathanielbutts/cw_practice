@@ -23,6 +23,7 @@
   <main>
     <nav class="navigation" aria-label="Main navigation">
       <a href="#playback" aria-current="page">Playback</a>
+      <a href="#practice">Practice</a>
       <a href="#keyer">Keyer</a>
       <a href="#settings">Settings</a>
     </nav>
@@ -64,9 +65,91 @@
       </div>
     </section>
 
+    <section class="view" id="view-practice" aria-labelledby="practice-title" hidden>
+      <h1 id="practice-title" tabindex="-1">CW practice</h1>
+      <div class="workspace practice-workspace">
+        <section class="panel practice-controls" aria-labelledby="exercise-title">
+          <h2 id="exercise-title">Exercise</h2>
+          <div class="field">
+            <label for="practice-mode">Practice mode</label>
+            <select id="practice-mode">
+              <option value="koch">Koch lessons</option>
+              <option value="recognize">Character recognition</option>
+              <option value="groups">Random groups</option>
+              <option value="words">Words</option>
+              <option value="callsigns">Callsigns</option>
+              <option value="qso">Simulated QSO</option>
+              <option value="send">Sending practice</option>
+              <option value="custom">Custom text</option>
+            </select>
+          </div>
+          <div class="field" id="practice-lesson-field">
+            <label for="practice-lesson">Lesson</label>
+            <select id="practice-lesson"></select>
+            <p class="hint" id="practice-characters"></p>
+          </div>
+          <div class="field" id="practice-alphabet-field" hidden>
+            <label for="practice-alphabet">Character set</label>
+            <select id="practice-alphabet">
+              <option value="mixed">Letters and numbers</option>
+              <option value="letters">Letters</option>
+              <option value="digits">Numbers</option>
+            </select>
+          </div>
+          <div class="field" id="practice-count-field">
+            <label for="practice-count" id="practice-count-label">Groups</label>
+            <input id="practice-count" type="number" min="1" max="12" value="5" required>
+          </div>
+          <div class="field" id="practice-size-field">
+            <label for="practice-size">Characters per group</label>
+            <input id="practice-size" type="number" min="1" max="8" value="5" required>
+          </div>
+          <div class="field" id="practice-operator-field" hidden>
+            <label for="practice-operator">Your callsign</label>
+            <input id="practice-operator" type="text" value="KQ4TIV" maxlength="13" autocapitalize="characters" spellcheck="false">
+          </div>
+          <div class="field" id="practice-custom-field" hidden>
+            <label for="practice-custom">Text to play</label>
+            <textarea id="practice-custom" rows="4" maxlength="300" spellcheck="false"></textarea>
+          </div>
+          <div class="actions">
+            <button id="practice-start" class="primary" type="button">Start round</button>
+          </div>
+          <p class="error" id="practice-error" role="status"></p>
+        </section>
+
+        <div class="panel-stack">
+          <section class="panel" aria-labelledby="practice-round-title">
+            <h2 id="practice-round-title">Copy by ear</h2>
+            <p class="hint" id="practice-instructions"></p>
+            <p id="practice-target" class="practice-target" hidden></p>
+            <div class="actions practice-player" id="practice-player" hidden>
+              <button id="practice-play" type="button">Replay prompt</button>
+              <button id="practice-stop" type="button" disabled>Stop</button>
+              <p id="practice-status" class="status" role="status"></p>
+            </div>
+            <div class="field practice-copy" id="practice-copy" hidden>
+              <label for="practice-answer">Your copy</label>
+              <textarea id="practice-answer" rows="3" maxlength="600" spellcheck="false" autocapitalize="characters"></textarea>
+            </div>
+            <div class="actions" id="practice-grade" hidden>
+              <button id="practice-check" class="primary" type="button">Check copy</button>
+              <button id="practice-reveal" type="button">Reveal answer</button>
+            </div>
+            <div class="practice-feedback" id="practice-feedback" hidden>
+              <p id="practice-result" class="status" role="status"></p>
+              <p id="practice-correct" class="practice-target"></p>
+              <button id="practice-next" type="button" hidden>Continue</button>
+            </div>
+          </section>
+          <div id="practice-keyer" hidden></div>
+        </div>
+      </div>
+    </section>
+
     <section class="view" id="view-keyer" aria-labelledby="keyer-title" hidden>
       <h1 id="keyer-title" tabindex="-1">CW keyer</h1>
-      <div class="workspace keyer-workspace">
+      <div class="workspace keyer-workspace" id="keyer-workspace">
         <div class="panel">
           <div class="keyer-toolbar">
             <div class="field">

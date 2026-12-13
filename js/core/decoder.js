@@ -37,6 +37,10 @@ export class LiveDecoder {
     this.#timer = this.#clock.set(() => this.#flush(), Math.max(0, deadline - this.#clock.now()));
   }
 
+  flushCompleted() {
+    if (this.#lastEnd !== undefined && this.#lastEnd <= this.#clock.now()) this.#flush();
+  }
+
   reset() {
     this.#clock.clear(this.#timer);
     this.#symbols = '';

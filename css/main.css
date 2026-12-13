@@ -304,3 +304,39 @@ button.button-compact { font-size: 0.875rem; padding-inline: 0.75rem; }
 @media (max-width: 22rem) {
   .header-inner { flex-wrap: wrap; padding-block: 0.65rem; }
 }
+
+.practice-workspace { grid-template-columns: minmax(14rem, 1fr) minmax(0, 2fr); }
+.practice-controls > .field + .field { margin-top: 0.85rem; }
+.practice-controls input:not([type="range"]) {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.4rem 0.65rem;
+  border: 1px solid var(--field-line);
+  border-radius: 0.55rem;
+  color: var(--text);
+  background: var(--field);
+  font: 1rem var(--mono);
+}
+.practice-controls .hint { margin-top: 0.2rem; }
+.practice-copy { margin-top: 1rem; }
+.practice-target {
+  overflow-wrap: anywhere;
+  color: var(--accent);
+  background: var(--field);
+  border: 1px solid var(--line);
+  border-radius: 0.55rem;
+  font: 650 1rem / 1.55 var(--mono);
+  padding: 0.8rem;
+}
+.practice-feedback { border-top: 1px solid var(--line); margin-top: 1rem; }
+.practice-feedback .status { font-weight: 700; }
+#practice-keyer .keyer-workspace { grid-template-columns: minmax(0, 1fr); }
+
+@media (max-width: 52rem) {
+  .practice-workspace { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 23rem) {
+  .navigation { gap: 0.25rem; }
+  .navigation a { padding-inline: 0.3rem; }
+}

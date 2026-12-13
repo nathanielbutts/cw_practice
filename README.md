@@ -29,3 +29,12 @@ To calibrate a straight key, select **Calibrate straight key** and send five com
 Use **Playback** to convert and listen to Morse, **Keyer** to send, and **Settings** to adjust the signal, inspect timing, or choose a theme. The theme can follow the device or be set to Light or Dark. The browser saves the theme, signal settings, and selected key style.
 
 Select **Enable keying** to activate the on-screen pads alongside the keyboard and XIAO. Press and hold the straight-key pad for a dit or dah, or use the separate Dit and Dah pads with a paddle style. On a multitouch screen the two pads can be held together for iambic keying. Leaving the Keyer view or cancelling a touch stops keying.
+
+## Phase 4 practice
+
+- **Koch lessons** start with K and M. A score of 90% or higher on an unrevealed round offers the next character. The lesson selector also allows direct selection.
+- **Character recognition, random groups, words, callsigns, and custom text** play a prompt for head copy. Type what you heard, then check or reveal the answer. Start a fresh round to generate another prompt.
+- **Simulated QSO** alternates three incoming transmissions with guided replies. Send replies using the keyer or enter them in the reply field. The simulation generates a station and exchange locally.
+- **Sending practice** displays a target for the same keyboard, touch, or XIAO keyer used in the Keyer view. Use the round's check button to compare the decoded sending with the target.
+
+Practice audio uses Signal settings. Scoring ignores whitespace and case and counts missing, extra, and substituted characters. The browser saves exercise preferences. Round results are shown on screen.

@@ -82,6 +82,7 @@ export function mountKeyer({ initialMode, getSignal, onEnable, onCalibrated, onM
     request += 1;
     pending = false;
     active = false;
+    if (straightStart === undefined) decoder.flushCompleted();
     samples = undefined;
     straightStart = undefined;
     held.clear();

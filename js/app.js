@@ -3,6 +3,7 @@ import { decodeMorse, encodeMorse } from './core/morse.js';
 import { buildTimeline, defaultTiming, getTiming } from './core/timing.js';
 import { mountNavigation, mountTheme } from './interface.js';
 import { mountKeyer } from './keyer-console.js';
+import { mountPractice } from './practice-console.js';
 
 const text = document.getElementById('text');
 const morse = document.getElementById('morse');
@@ -29,16 +30,17 @@ const storageKey = 'cw-practice.engine-settings.v1';
 const player = new MorsePlayer();
 let settings;
 let playable = false;
-let playing = false;
+let audio;
 let request = 0;
 let view = 'playback';
 let theme;
 let keyStyle;
+let practicePreferences = {};
 
 function refreshControls() {
-  play.disabled = playing || !playable;
-  stop.disabled = !playing;
-  stopGlobal.hidden = !playing || view === 'playback';
+  play.disabled = audio?.view === 'playback' || !playable;
+  stop.disabled = audio?.view !== 'playback';
+  stopGlobal.hidden = !audio || audio.view === view;
 }
 
 function refreshConversion(source, destination, convert) {
@@ -83,7 +85,7 @@ function refreshSettings() {
 
 function saveSettings() {
   try {
-    localStorage.setItem(storageKey, JSON.stringify({ ...settings, theme, keyStyle }));
+    localStorage.setItem(storageKey, JSON.stringify({ ...settings, theme, keyStyle, practicePreferences }));
   } catch {
     // Keep the in-memory settings available when storage fails.
   }
@@ -99,6 +101,7 @@ function loadSettings() {
 
   theme = stored?.theme;
   keyStyle = stored?.keyStyle;
+  practicePreferences = stored?.practicePreferences ?? {};
 
   for (const { key, input, initial } of sliderSettings) {
     const value = stored?.[key];
@@ -113,44 +116,50 @@ function loadSettings() {
   refreshSettings();
 }
 
-function finishPlayback(message) {
-  playing = false;
-  status.textContent = message;
+function finishAudio(message) {
+  const previous = audio;
+  audio = undefined;
+  previous?.update(message, false);
   refreshControls();
 }
 
-play.addEventListener('click', async () => {
+async function playAudio(morseCode, owner, update) {
+  stopAudio();
   stopKeying();
   const attempt = ++request;
-  playing = true;
-  status.textContent = 'Starting audio…';
+  audio = { view: owner, update };
+  update('Starting audio…', true);
   refreshControls();
 
   try {
-    const timeline = buildTimeline(morse.value, settings);
+    const timeline = buildTimeline(morseCode, settings);
     const started = await player.play(timeline, {
       frequency: settings.frequency,
       volume: settings.volume / 100,
     }, () => {
-      if (attempt === request) finishPlayback('Playback complete.');
+      if (attempt === request) finishAudio('Playback complete.');
     });
-    if (attempt !== request || !playing) return;
-    if (started) status.textContent = 'Playing…';
-    else finishPlayback('');
+    if (attempt !== request || !audio) return;
+    if (started) update('Playing…', true);
+    else finishAudio('');
   } catch (error) {
-    if (attempt === request) finishPlayback(error.message);
+    if (attempt === request) finishAudio(error.message);
   }
-});
-
-function stopPlayback() {
-  request += 1;
-  player.stop();
-  finishPlayback('Stopped.');
 }
 
-stop.addEventListener('click', stopPlayback);
+function stopAudio(owner) {
+  if (!audio || (owner && audio.view !== owner)) return;
+  request += 1;
+  player.stop();
+  finishAudio('Stopped.');
+}
+
+play.addEventListener('click', () => void playAudio(morse.value, 'playback', message => {
+  status.textContent = message;
+}));
+stop.addEventListener('click', () => stopAudio('playback'));
 stopGlobal.addEventListener('click', () => {
-  stopPlayback();
+  stopAudio();
   document.querySelector('.navigation [aria-current="page"]').focus();
 });
 text.addEventListener('input', () => refreshConversion(text, morse, encodeMorse));
@@ -161,9 +170,7 @@ refreshConversion(text, morse, encodeMorse);
 const stopKeying = mountKeyer({
   initialMode: keyStyle,
   getSignal: () => ({ ...settings, volume: settings.volume / 100 }),
-  onEnable: () => {
-    if (playing) stopPlayback();
-  },
+  onEnable: () => stopAudio(),
   onCalibrated: wpm => {
     sliderSettings[0].input.valueAsNumber = wpm;
     refreshSettings();
@@ -175,13 +182,56 @@ const stopKeying = mountKeyer({
   },
 });
 
+const keyerHome = document.getElementById('view-keyer');
+const practiceKeyer = document.getElementById('practice-keyer');
+const keyerWorkspace = document.getElementById('keyer-workspace');
+const decoded = document.getElementById('keyer-text');
+const lastDecoded = document.getElementById('keyer-last');
+const drafts = new Map();
+let needsPracticeKeyer = false;
+
+function placeKeyer() {
+  const host = view === 'practice' && needsPracticeKeyer ? practiceKeyer : keyerHome;
+  if (keyerWorkspace.parentElement !== host) {
+    stopKeying();
+    drafts.set(keyerWorkspace.parentElement, [decoded.value, lastDecoded.textContent]);
+    host.append(keyerWorkspace);
+    [decoded.value, lastDecoded.textContent] = drafts.get(host) ?? ['', ''];
+  }
+  practiceKeyer.hidden = host !== practiceKeyer;
+}
+
+const practice = mountPractice({
+  getPreferences: () => practicePreferences,
+  savePreferences: values => {
+    practicePreferences = values;
+    saveSettings();
+  },
+  play: text => playAudio(encodeMorse(text), 'practice', practice.setPlayback),
+  stop: () => stopAudio('practice'),
+  setKeyer: needed => {
+    needsPracticeKeyer = needed;
+    placeKeyer();
+  },
+  clearSending: () => {
+    stopKeying();
+    decoded.value = '';
+    lastDecoded.textContent = '';
+  },
+  getSending: () => {
+    stopKeying();
+    return decoded.value;
+  },
+});
+
 mountTheme(theme, value => {
   theme = value;
   saveSettings();
 });
 
 mountNavigation(name => {
-  if (view === 'keyer') stopKeying();
+  if (view === 'keyer' || view === 'practice') stopKeying();
   view = name;
+  placeKeyer();
   refreshControls();
 });
