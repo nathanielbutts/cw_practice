@@ -26,12 +26,14 @@ export function mountPractice({ getPreferences, savePreferences, play, stop, set
   const replay = control('play');
   const stopButton = control('stop');
   const answer = control('answer');
+  const continuousButton = control('continuous');
   const next = control('next');
   let round;
   let result;
   let exchange;
   let turn = 0;
   let phase = 'receive';
+  let continuous = false;
 
   for (let number = 1; number < kochOrder.length; number++) {
     const name = number === 1 ? '1 · K and M' : `${number} · Add ${kochOrder[number]}`;
@@ -73,6 +75,8 @@ export function mountPractice({ getPreferences, savePreferences, play, stop, set
     control('count-label').textContent = { words: 'Words per round', callsigns: 'Callsigns per round' }[exercise] || 'Groups per round';
     control('characters').textContent = [...lessonCharacters(Number(lesson.value))].join('  ');
     control('start').textContent = exercise === 'qso' ? 'Start QSO' : 'Start round';
+    continuousButton.hidden = exercise !== 'recognize';
+    continuousButton.textContent = continuous ? 'End continuous' : 'Continuous';
   }
 
   function renderRound() {
@@ -83,32 +87,38 @@ export function mountPractice({ getPreferences, savePreferences, play, stop, set
       : sending ? 'Sending target' : 'Copy by ear';
     control('round-title').textContent = title;
     control('instructions').textContent = replying ? 'Send the reply with the keyer or type it in the reply field.'
-      : descriptions[mode.value];
+      : continuous ? 'Type one character and press Enter or Submit answer. The next character plays after each submission.'
+        : descriptions[mode.value];
     control('target').hidden = !sending;
     control('target').textContent = sending ? round.text : '';
     control('player').hidden = !round;
     replay.textContent = sending ? 'Listen to target' : 'Replay prompt';
     control('copy').hidden = !receive && !replying;
     control('copy').querySelector('label').textContent = replying ? 'Typed reply (optional)' : 'Your copy';
+    answer.maxLength = continuous ? 1 : 600;
+    answer.rows = continuous ? 1 : 3;
+    answer.enterKeyHint = continuous ? 'go' : 'enter';
     control('grade').hidden = !round;
-    control('check').textContent = replying ? 'Check reply' : sending ? 'Check sending' : 'Check copy';
+    control('check').textContent = replying ? 'Check reply' : sending ? 'Check sending'
+      : continuous ? 'Submit answer' : 'Check copy';
     control('reveal').hidden = sending;
+    control('reveal').textContent = continuous ? 'Skip character' : 'Reveal answer';
     control('feedback').hidden = !result;
     control('result').textContent = result?.message || '';
     control('correct').hidden = !result?.showAnswer;
-    control('correct').textContent = result?.showAnswer ? round.text : '';
+    control('correct').textContent = result?.showAnswer ? result.expected : '';
     next.hidden = !result?.next;
     next.textContent = result?.next || 'Continue';
     setKeyer(sending);
   }
 
-  function setRound(text, sending = false) {
+  function setRound(text, sending = false, feedback) {
     stop();
     answer.value = '';
     control('status').textContent = '';
     control('error').textContent = '';
     round = { text, sending };
-    result = undefined;
+    result = feedback;
     renderRound();
     if (sending) clearSending();
   }
@@ -124,9 +134,16 @@ export function mountPractice({ getPreferences, savePreferences, play, stop, set
     exchange = undefined;
     turn = 0;
     phase = 'receive';
+    continuous = false;
     control('error').textContent = '';
     renderOptions();
     renderRound();
+  }
+
+  function continueRecognition(feedback) {
+    setRound(receivePrompt('recognize', { alphabet: alphabet.value }), false, feedback);
+    answer.focus({ preventScroll: Boolean(feedback) });
+    playPrompt();
   }
 
   function start() {
@@ -136,6 +153,8 @@ export function mountPractice({ getPreferences, savePreferences, play, stop, set
       size: size.valueAsNumber, custom: custom.value,
     };
     try {
+      continuous = false;
+      renderOptions();
       if (mode.value === 'qso') {
         const newExchange = qsoExchange(operator.value);
         exchange = newExchange;
@@ -162,6 +181,12 @@ export function mountPractice({ getPreferences, savePreferences, play, stop, set
       const message = round.sending ? 'Send the target before checking.' : 'Enter what you heard, or reveal the answer.';
       result = { message };
       renderRound();
+      if (continuous) answer.focus({ preventScroll: true });
+      return;
+    }
+    if (continuous) {
+      const verdict = reveal ? 'Skipped.' : copy.toUpperCase() === round.text ? 'Correct.' : 'Incorrect.';
+      continueRecognition({ message: `${verdict} That was ${round.text}.` });
       return;
     }
     stop();
@@ -185,6 +210,7 @@ export function mountPractice({ getPreferences, savePreferences, play, stop, set
       else if (turn + 1 < exchange.length) result.next = 'Next transmission';
       else result.message += ' QSO complete.';
     }
+    result.expected = round.text;
     renderRound();
   }
 
@@ -211,7 +237,25 @@ export function mountPractice({ getPreferences, savePreferences, play, stop, set
     reset();
   });
   control('start').addEventListener('click', start);
-  replay.addEventListener('click', playPrompt);
+  continuousButton.addEventListener('click', () => {
+    if (continuous) {
+      reset();
+      return;
+    }
+    continuous = true;
+    save();
+    renderOptions();
+    continueRecognition();
+  });
+  answer.addEventListener('keydown', event => {
+    if (!continuous || event.key !== 'Enter' || event.isComposing) return;
+    event.preventDefault();
+    if (!event.repeat) check();
+  });
+  replay.addEventListener('click', () => {
+    if (continuous) answer.focus({ preventScroll: true });
+    playPrompt();
+  });
   stopButton.addEventListener('click', stop);
   control('check').addEventListener('click', () => check());
   control('reveal').addEventListener('click', () => check(true));

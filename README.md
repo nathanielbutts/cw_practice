@@ -34,6 +34,7 @@ Select **Enable keying** to activate the on-screen pads alongside the keyboard a
 
 - **Koch lessons** start with K and M. A score of 90% or higher on an unrevealed round offers the next character. The lesson selector also allows direct selection.
 - **Character recognition, random groups, words, callsigns, and custom text** play a prompt for head copy. Type what you heard, then check or reveal the answer. Start a fresh round to generate another prompt.
+- In **Character recognition**, choose **Continuous** to hear one character and advance after each answer. Press Enter or choose **Submit answer**, replay the current character as needed, or choose **Skip character**. **End continuous** stops the session.
 - **Simulated QSO** alternates three incoming transmissions with guided replies. Send replies using the keyer or enter them in the reply field. The simulation generates a station and exchange locally.
 - **Sending practice** displays a target for the same keyboard, touch, or XIAO keyer used in the Keyer view. Use the round's check button to compare the decoded sending with the target.
 
