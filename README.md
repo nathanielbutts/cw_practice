@@ -41,4 +41,12 @@ Select **Enable keying** to activate the on-screen pads alongside the keyboard a
 
 Practice audio uses Signal settings. Scoring ignores whitespace and case and counts missing, extra, and substituted characters. The browser saves exercise preferences. Round results are shown on screen.
 
-Rounds that start with a listening prompt show a three-second countdown before the first tone. Replay and later prompts within the same session play immediately.
+Rounds that start with a listening prompt show a three-second countdown under the Start buttons and beside the audio controls. Replay and later prompts within the same session play immediately.
+
+## Phase 5 progress
+
+The **Progress** view shows scored prompts, character-weighted accuracy, and average listening response time. Timing starts when the last playback of a prompt finishes. Early submissions and sending attempts contribute to accuracy without a listening response time. Skips, reveals, and rechecks do not add attempts. Troublesome characters are tallied from substitutions and omissions.
+
+Use **Adaptive practice** in Character recognition to hear a greater share of characters you have missed in recent listening attempts. The selected character set and Signal settings still apply.
+
+History lives in the current browser. Export it as JSON or import a backup to merge attempts by ID. Exports contain scores, timestamps, response times, and character tallies.

@@ -1,5 +1,5 @@
 import {
-  kochOrder, kochPass, lessonCharacters, qsoExchange, receivePrompt, scoreCopy, sendingPrompt,
+  analyzeCopy, kochOrder, kochPass, lessonCharacters, qsoExchange, receivePrompt, sendingPrompt,
 } from './core/practice.js';
 
 const descriptions = {
@@ -16,10 +16,13 @@ const descriptions = {
 const control = name => document.getElementById(`practice-${name}`);
 const initialCountdown = 3;
 
-export function mountPractice({ getPreferences, savePreferences, play, stop, setKeyer, clearSending, getSending }) {
+export function mountPractice({
+  getPreferences, savePreferences, play, stop, setKeyer, clearSending, getSending, recordAttempt, getRecognitionWeights,
+}) {
   const mode = control('mode');
   const lesson = control('lesson');
   const alphabet = control('alphabet');
+  const adaptive = control('adaptive');
   const count = control('count');
   const size = control('size');
   const operator = control('operator');
@@ -27,6 +30,7 @@ export function mountPractice({ getPreferences, savePreferences, play, stop, set
   const replay = control('play');
   const stopButton = control('stop');
   const answer = control('answer');
+  const countdown = control('countdown');
   const continuousButton = control('continuous');
   const next = control('next');
   const checkButton = control('check');
@@ -56,12 +60,14 @@ export function mountPractice({ getPreferences, savePreferences, play, stop, set
     }
   }
   if (typeof stored[operator.id] === 'string') operator.value = stored[operator.id];
+  adaptive.checked = stored[adaptive.id] === true;
 
   function save() {
     savePreferences({
       [mode.id]: mode.value,
       [lesson.id]: lesson.value,
       [alphabet.id]: alphabet.value,
+      [adaptive.id]: adaptive.checked,
       [count.id]: count.valueAsNumber,
       [size.id]: size.valueAsNumber,
       [operator.id]: operator.value,
@@ -72,6 +78,7 @@ export function mountPractice({ getPreferences, savePreferences, play, stop, set
     const exercise = mode.value;
     control('lesson-field').hidden = exercise !== 'koch';
     control('alphabet-field').hidden = !['recognize', 'groups', 'send'].includes(exercise);
+    control('adaptive-field').hidden = exercise !== 'recognize';
     control('count-field').hidden = Boolean(session) || !['koch', 'groups', 'words', 'callsigns', 'send'].includes(exercise);
     control('size-field').hidden = !['koch', 'groups', 'send'].includes(exercise);
     control('operator-field').hidden = exercise !== 'qso';
@@ -132,7 +139,9 @@ export function mountPractice({ getPreferences, savePreferences, play, stop, set
   }
 
   function playPrompt(delaySeconds = 0) {
-    if (round) void play(round.text, delaySeconds);
+    if (!round) return;
+    round.heardAt = null;
+    void play(round.text, delaySeconds);
   }
 
   function reset() {
@@ -151,9 +160,14 @@ export function mountPractice({ getPreferences, savePreferences, play, stop, set
   function present(text, sending, feedback, delaySeconds) {
     setRound(text, sending, feedback);
     if (!sending) {
-      if (session) answer.focus({ preventScroll: Boolean(feedback) });
+      if (session) answer.focus({ preventScroll: true });
       playPrompt(delaySeconds);
     }
+  }
+
+  function listeningPrompt(options) {
+    const recognitionWeights = mode.value === 'recognize' && adaptive.checked ? getRecognitionWeights() : undefined;
+    return receivePrompt(mode.value, { ...options, recognitionWeights });
   }
 
   function continueDrill(feedback, delaySeconds) {
@@ -166,7 +180,7 @@ export function mountPractice({ getPreferences, savePreferences, play, stop, set
     }
     const sending = mode.value === 'send';
     const text = sending ? sendingPrompt(session.options)
-      : session.words?.shift() ?? receivePrompt(mode.value, session.options);
+      : session.words?.shift() ?? listeningPrompt(session.options);
     present(text, sending, feedback, delaySeconds);
   }
 
@@ -195,7 +209,7 @@ export function mountPractice({ getPreferences, savePreferences, play, stop, set
         continueDrill(undefined, initialCountdown);
       } else {
         const sending = exercise === 'send';
-        present(sending ? sendingPrompt(options) : receivePrompt(exercise, options), sending, undefined, initialCountdown);
+        present(sending ? sendingPrompt(options) : listeningPrompt(options), sending, undefined, initialCountdown);
       }
       save();
     } catch (error) {
@@ -203,19 +217,17 @@ export function mountPractice({ getPreferences, savePreferences, play, stop, set
     }
   }
 
-  function continuousFeedback(copy, skipped) {
+  function continuousFeedback(score, skipped) {
     if (mode.value === 'recognize') {
-      const verdict = skipped ? 'Skipped.' : copy.toUpperCase() === round.text ? 'Correct.' : 'Incorrect.';
+      const verdict = skipped ? 'Skipped.' : score.errors === 0 ? 'Correct.' : 'Incorrect.';
       return { message: `${verdict} That was ${round.text}.` };
     }
-    const message = skipped ? 'Skipped. Previous prompt:' : `${gradeCopy(round.text, copy).message} Previous prompt:`;
+    const message = skipped ? 'Skipped. Previous prompt:' : `${gradeMessage(score)} Previous prompt:`;
     return { message, showAnswer: true, expected: round.text };
   }
 
-  function gradeCopy(prompt, copy) {
-    const { errors, accuracy } = scoreCopy(prompt, copy);
-    const message = `${Math.floor(accuracy)}% accuracy · ${errors} character ${errors === 1 ? 'error' : 'errors'}.`;
-    return { accuracy, message };
+  function gradeMessage({ errors, accuracy }) {
+    return `${Math.floor(accuracy)}% accuracy · ${errors} character ${errors === 1 ? 'error' : 'errors'}.`;
   }
 
   function check(reveal = false) {
@@ -230,8 +242,16 @@ export function mountPractice({ getPreferences, savePreferences, play, stop, set
       if (session && !control('copy').hidden) answer.focus({ preventScroll: true });
       return;
     }
+    const score = reveal ? null : analyzeCopy(round.text, copy);
+    if (score && !round.recorded && !round.revealed) {
+      const responseMs = round.sending || !Number.isFinite(round.heardAt)
+        ? null : Math.max(0, Math.round(performance.now() - round.heardAt));
+      const { errors, length, characters } = score;
+      recordAttempt({ mode: mode.value, sending: round.sending, errors, length, characters, responseMs });
+      round.recorded = true;
+    }
     if (session) {
-      const feedback = continuousFeedback(copy, reveal);
+      const feedback = continuousFeedback(score, reveal);
       if (exchange) advanceExchange(feedback);
       else continueDrill(feedback);
       return;
@@ -241,9 +261,8 @@ export function mountPractice({ getPreferences, savePreferences, play, stop, set
       round.revealed = true;
       result = { message: 'Answer revealed.', showAnswer: true };
     } else {
-      const { message, accuracy } = gradeCopy(round.text, copy);
-      result = { message, showAnswer: !round.sending };
-      if (mode.value === 'koch' && !round.revealed && accuracy >= kochPass) round.kochPassed = true;
+      result = { message: gradeMessage(score), showAnswer: !round.sending };
+      if (mode.value === 'koch' && !round.revealed && score.accuracy >= kochPass) round.kochPassed = true;
       if (result.showAnswer) round.revealed = true;
     }
     if (round.kochPassed && lesson.selectedIndex < lesson.options.length - 1) {
@@ -283,7 +302,7 @@ export function mountPractice({ getPreferences, savePreferences, play, stop, set
     }
   }
 
-  for (const field of [mode, lesson, alphabet]) field.addEventListener('change', () => {
+  for (const field of [mode, lesson, alphabet, adaptive]) field.addEventListener('change', () => {
     save();
     reset();
   });
@@ -309,8 +328,11 @@ export function mountPractice({ getPreferences, savePreferences, play, stop, set
   renderRound();
 
   return {
-    setPlayback(message, active, countingDown = false) {
+    setPlayback(message, active, countingDown = false, completedAt = null) {
+      if (round && !round.sending && completedAt !== null) round.heardAt = completedAt;
       preparing = countingDown;
+      countdown.hidden = !countingDown;
+      countdown.textContent = countingDown ? message : '';
       control('status').textContent = message;
       replay.disabled = active;
       stopButton.disabled = !active;

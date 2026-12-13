@@ -44,11 +44,16 @@ function callsign(random) {
   return prefix + take(digits, random) + groups(letters, 1, suffix, random);
 }
 
-export function receivePrompt(mode, { lesson, alphabet, count, size, custom }, random = Math.random) {
+export function receivePrompt(mode, { lesson, alphabet, count, size, custom, recognitionWeights }, random = Math.random) {
   const characters = alphabets[alphabet];
   switch (mode) {
     case 'koch': return groups(lessonCharacters(lesson), count, size, random);
-    case 'recognize': return take(characters, random);
+    case 'recognize': {
+      if (!recognitionWeights) return take(characters, random);
+      const weights = [...characters].map(character => recognitionWeights.get(character) ?? 1);
+      let choice = random() * weights.reduce((sum, weight) => sum + weight, 0);
+      return [...characters].find((_, index) => (choice -= weights[index]) < 0) ?? characters.at(-1);
+    }
     case 'groups': return groups(characters, count, size, random);
     case 'words': return countOf(count, () => take(words, random)).join(' ');
     case 'callsigns': return countOf(count, () => callsign(random)).join(' ');
@@ -85,19 +90,46 @@ export function qsoExchange(operator, random = Math.random) {
   ];
 }
 
-export function scoreCopy(expected, submitted) {
+export function analyzeCopy(expected, submitted) {
   const normalize = value => Array.from(value.toUpperCase().replace(/\s+/gu, ''));
   const answer = normalize(expected);
   const copy = normalize(submitted);
-  let row = Array.from({ length: copy.length + 1 }, (_, index) => index);
-  answer.forEach((character, index) => {
-    const next = [index + 1];
-    copy.forEach((entry, offset) => {
-      next.push(Math.min(row[offset + 1] + 1, next[offset] + 1, row[offset] + Number(entry !== character)));
-    });
-    row = next;
-  });
-  const errors = row[copy.length];
+  const matrix = Array.from({ length: answer.length + 1 }, (_, index) => [index]);
+  matrix[0] = Array.from({ length: copy.length + 1 }, (_, index) => index);
+  const characters = new Map();
+  for (let row = 1; row <= answer.length; row++) {
+    const character = answer[row - 1];
+    if (!characters.has(character)) characters.set(character, { character, seen: 0, misses: 0 });
+    characters.get(character).seen++;
+    for (let column = 1; column <= copy.length; column++) {
+      const substitution = Number(character !== copy[column - 1]);
+      matrix[row][column] = Math.min(matrix[row - 1][column] + 1,
+        matrix[row][column - 1] + 1, matrix[row - 1][column - 1] + substitution);
+    }
+  }
+  let row = answer.length;
+  let column = copy.length;
+  const errors = matrix[row][column];
+  while (row > 0) {
+    const character = answer[row - 1];
+    const substitution = Number(character !== copy[column - 1]);
+    if (column > 0 && matrix[row][column] === matrix[row - 1][column - 1] + substitution) {
+      characters.get(character).misses += substitution;
+      row--;
+      column--;
+    } else if (matrix[row][column] === matrix[row - 1][column] + 1) {
+      characters.get(character).misses++;
+      row--;
+    } else {
+      column--;
+    }
+  }
   const length = Math.max(answer.length, copy.length);
-  return { errors, accuracy: length ? 100 * (length - errors) / length : 100 };
+  const accuracy = length ? 100 * (length - errors) / length : 100;
+  return { errors, accuracy, length, characters: [...characters.values()] };
+}
+
+export function scoreCopy(expected, submitted) {
+  const { errors, accuracy } = analyzeCopy(expected, submitted);
+  return { errors, accuracy };
 }

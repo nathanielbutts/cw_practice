@@ -25,6 +25,7 @@
       <a href="#playback" aria-current="page">Playback</a>
       <a href="#practice">Practice</a>
       <a href="#keyer">Keyer</a>
+      <a href="#progress">Progress</a>
       <a href="#settings">Settings</a>
     </nav>
 
@@ -96,6 +97,10 @@
               <option value="digits">Numbers</option>
             </select>
           </div>
+          <div class="field adaptive-field" id="practice-adaptive-field" hidden>
+            <label class="checkbox-label"><input id="practice-adaptive" type="checkbox"> Adaptive practice</label>
+            <p class="hint">Hear more of the characters you’ve missed recently.</p>
+          </div>
           <div class="field" id="practice-count-field">
             <label for="practice-count" id="practice-count-label">Groups</label>
             <input id="practice-count" type="number" min="1" max="12" value="5" required>
@@ -116,6 +121,7 @@
             <button id="practice-start" class="primary" type="button">Start round</button>
             <button id="practice-continuous" type="button">Continuous</button>
           </div>
+          <p id="practice-countdown" class="practice-countdown" aria-hidden="true" hidden></p>
           <p class="error" id="practice-error" role="status"></p>
         </section>
 
@@ -192,6 +198,54 @@
             <button id="keyer-clear" class="secondary" type="button">Clear decoded text</button>
             <p class="hint" id="keyer-last"></p>
           </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="view" id="view-progress" aria-labelledby="progress-title" hidden>
+      <h1 id="progress-title" tabindex="-1">Practice progress</h1>
+
+      <dl class="progress-metrics">
+        <div class="panel"><dt>Scored prompts</dt><dd id="progress-count">0</dd></div>
+        <div class="panel"><dt>Copy and sending accuracy</dt><dd id="progress-accuracy">—</dd></div>
+        <div class="panel"><dt>Average listening response</dt><dd id="progress-response">—</dd></div>
+      </dl>
+
+      <div class="workspace progress-workspace">
+        <section class="panel" aria-labelledby="progress-history-title">
+          <h2 id="progress-history-title">Practice history</h2>
+          <p class="hint" id="progress-history-empty">Complete a scored practice prompt to start your history.</p>
+          <div class="progress-table" id="progress-history" hidden>
+            <table>
+              <thead><tr><th scope="col">Date</th><th scope="col">Exercise</th><th scope="col">Accuracy</th><th scope="col">Response</th></tr></thead>
+              <tbody id="progress-history-rows"></tbody>
+            </table>
+          </div>
+          <button id="progress-more" class="secondary progress-more" type="button" hidden>Show older attempts</button>
+        </section>
+
+        <div class="panel-stack">
+          <section class="panel" aria-labelledby="progress-characters-title">
+            <h2 id="progress-characters-title">Troublesome characters</h2>
+            <p class="hint" id="progress-characters-empty">Missed characters will appear here.</p>
+            <div class="progress-table" id="progress-characters" hidden>
+              <table>
+                <thead><tr><th scope="col">Character</th><th scope="col">Missed</th><th scope="col">Seen</th></tr></thead>
+                <tbody id="progress-character-rows"></tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="panel" aria-labelledby="progress-data-title">
+            <h2 id="progress-data-title">Progress data</h2>
+            <p class="hint">History is saved in this browser. Export a backup or import one to merge attempts.</p>
+            <div class="actions">
+              <button id="progress-export" type="button">Export JSON</button>
+              <button id="progress-import" type="button">Import JSON</button>
+              <input id="progress-file" type="file" accept=".json,application/json" hidden>
+            </div>
+            <p class="status" id="progress-data-status" role="status"></p>
+          </section>
         </div>
       </div>
     </section>

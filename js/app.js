@@ -4,6 +4,7 @@ import { buildTimeline, defaultTiming, getTiming } from './core/timing.js';
 import { mountNavigation, mountTheme } from './interface.js';
 import { mountKeyer } from './keyer-console.js';
 import { mountPractice } from './practice-console.js';
+import { mountProgress } from './progress-view.js';
 
 const text = document.getElementById('text');
 const morse = document.getElementById('morse');
@@ -116,11 +117,11 @@ function loadSettings() {
   refreshSettings();
 }
 
-function finishAudio(message) {
+function finishAudio(message, completedAt = null) {
   const previous = audio;
   audio = undefined;
   clearTimeout(previous?.timer);
-  previous?.update(message, false);
+  previous?.update(message, false, false, completedAt);
   refreshControls();
 }
 
@@ -148,7 +149,8 @@ async function playAudio(morseCode, owner, update, delaySeconds = 0) {
   stopKeying();
   const attempt = ++request;
   audio = { view: owner, update };
-  update('Starting audio…', true, delaySeconds > 0);
+  const countdown = delaySeconds > 0;
+  update(countdown ? `Starting in ${delaySeconds}…` : 'Starting audio…', true, countdown);
   refreshControls();
 
   try {
@@ -157,14 +159,14 @@ async function playAudio(morseCode, owner, update, delaySeconds = 0) {
       frequency: settings.frequency,
       volume: settings.volume / 100,
       delaySeconds,
-      onScheduled: delaySeconds > 0
+      onScheduled: countdown
         ? remaining => displayCountdown(remaining, delaySeconds, attempt, update) : undefined,
     }, () => {
-      if (attempt === request) finishAudio('Playback complete.');
+      if (attempt === request) finishAudio('Playback complete.', performance.now());
     });
     if (attempt !== request || !audio) return;
     if (!started) finishAudio('');
-    else if (!delaySeconds) update('Playing…', true);
+    else if (!countdown) update('Playing…', true);
   } catch (error) {
     if (attempt === request) finishAudio(error.message);
   }
@@ -224,7 +226,10 @@ function placeKeyer() {
   practiceKeyer.hidden = host !== practiceKeyer;
 }
 
+const progress = mountProgress();
 const practice = mountPractice({
+  recordAttempt: progress.record,
+  getRecognitionWeights: progress.practiceWeights,
   getPreferences: () => practicePreferences,
   savePreferences: values => {
     practicePreferences = values;
@@ -256,5 +261,6 @@ mountNavigation(name => {
   if (view === 'keyer' || view === 'practice') stopKeying();
   view = name;
   placeKeyer();
+  if (view === 'progress') progress.render();
   refreshControls();
 });

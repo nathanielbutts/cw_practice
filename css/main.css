@@ -318,6 +318,15 @@ button.button-compact { font-size: 0.875rem; padding-inline: 0.75rem; }
   font: 1rem var(--mono);
 }
 .practice-controls .hint { margin-top: 0.2rem; }
+.practice-countdown {
+  margin: 0.8rem 0 0;
+  padding: 0.65rem 0.85rem;
+  border-radius: 0.55rem;
+  background: var(--selected);
+  color: var(--accent);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
 .practice-copy { margin-top: 1rem; }
 .practice-target {
   overflow-wrap: anywhere;
@@ -339,4 +348,41 @@ button.button-compact { font-size: 0.875rem; padding-inline: 0.75rem; }
 @media (max-width: 23rem) {
   .navigation { gap: 0.25rem; }
   .navigation a { padding-inline: 0.3rem; }
+}
+
+.practice-controls input[type="checkbox"] {
+  width: 1.15rem;
+  min-height: 1.15rem;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--primary);
+}
+.checkbox-label { display: flex; align-items: center; gap: 0.55rem; min-height: 2rem; }
+
+.progress-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(0.9rem, 2.5vw, 1.45rem);
+  margin: 0 0 1.25rem;
+}
+.progress-metrics dt { font-size: 0.875rem; color: var(--muted); }
+.progress-metrics dd {
+  margin: 0.3rem 0 0;
+  color: var(--accent);
+  font: 700 clamp(1.45rem, 4vw, 2rem) / 1.3 var(--mono);
+}
+.progress-table { overflow-x: auto; }
+.progress-table table { width: 100%; border-collapse: collapse; font-size: 0.875rem; text-align: left; }
+.progress-table th, .progress-table td { padding: 0.55rem 0.75rem 0.55rem 0; border-bottom: 1px solid var(--line); }
+.progress-table th { color: var(--muted); }
+.progress-table th:last-child, .progress-table td:last-child { padding-inline-end: 0; }
+.progress-table td:has(time), .progress-table td:last-child { white-space: nowrap; }
+.progress-more { margin-top: 0.85rem; }
+#progress-data-status { margin-bottom: 0; }
+
+@media (max-width: 35rem) {
+  .navigation { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0; }
+  .navigation a { font-size: 0.81rem; padding-inline: 0; }
+  .progress-metrics { grid-template-columns: minmax(0, 1fr); gap: 0.5rem; }
+  .progress-table td:has(time) { white-space: normal; }
 }
