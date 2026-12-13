@@ -104,3 +104,56 @@ export class MorsePlayer {
     active.oscillator.stop(time + envelopeSeconds);
   }
 }
+
+/** One oscillator for immediate straight-key audio and timed paddle elements. */
+export class Sidetone {
+  #context;
+  #oscillator;
+  #gate;
+
+  async unlock() {
+    const AudioContext = globalThis.AudioContext || globalThis.webkitAudioContext;
+    if (!AudioContext) throw new Error('This browser does not support Web Audio.');
+    this.#context ??= new AudioContext();
+    if (this.#context.state !== 'running') await this.#context.resume();
+  }
+
+  start() {
+    const context = this.#context;
+    this.#oscillator = context.createOscillator();
+    this.#gate = context.createGain();
+    this.#gate.gain.value = 0;
+    this.#oscillator.connect(this.#gate).connect(context.destination);
+    this.#oscillator.start();
+  }
+
+  sound({ frequency, volume }, duration) {
+    const at = this.#context.currentTime;
+    const gain = this.#gate.gain;
+    this.#oscillator.frequency.setValueAtTime(frequency, at);
+    gain.cancelScheduledValues(at);
+    gain.setTargetAtTime(volume, at, 0.001);
+    if (duration !== undefined) gain.setTargetAtTime(0, at + duration, 0.001);
+  }
+
+  silence() {
+    if (!this.#gate) return;
+    const at = this.#context.currentTime;
+    this.#gate.gain.cancelScheduledValues(at);
+    this.#gate.gain.setTargetAtTime(0, at, 0.001);
+  }
+
+  stop() {
+    if (!this.#oscillator) return;
+    this.silence();
+    const oscillator = this.#oscillator;
+    const gate = this.#gate;
+    oscillator.addEventListener('ended', () => {
+      oscillator.disconnect();
+      gate.disconnect();
+    }, { once: true });
+    oscillator.stop(this.#context.currentTime + envelopeSeconds);
+    this.#oscillator = undefined;
+    this.#gate = undefined;
+  }
+}

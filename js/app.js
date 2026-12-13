@@ -1,6 +1,7 @@
 import { defaultAudio, MorsePlayer } from './core/audio.js';
 import { decodeMorse, encodeMorse } from './core/morse.js';
 import { buildTimeline, defaultTiming, getTiming } from './core/timing.js';
+import { mountKeyer } from './keyer-console.js';
 
 const text = document.getElementById('text');
 const morse = document.getElementById('morse');
@@ -72,6 +73,14 @@ function refreshSettings() {
   }
 }
 
+function saveSettings() {
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(settings));
+  } catch {
+    // Keep the in-memory settings available when storage fails.
+  }
+}
+
 function loadSettings() {
   let stored;
   try {
@@ -87,11 +96,7 @@ function loadSettings() {
     input.addEventListener('input', () => {
       refreshSettings();
       if (key === 'volume') player.setVolume(settings.volume / 100);
-      try {
-        localStorage.setItem(storageKey, JSON.stringify(settings));
-      } catch {
-        // Keep the in-memory settings available when storage fails.
-      }
+      saveSettings();
     });
   }
   refreshSettings();
@@ -104,6 +109,7 @@ function finishPlayback(message) {
 }
 
 play.addEventListener('click', async () => {
+  stopKeying();
   const attempt = ++request;
   playing = true;
   status.textContent = 'Starting audio…';
@@ -125,13 +131,26 @@ play.addEventListener('click', async () => {
   }
 });
 
-stop.addEventListener('click', () => {
+function stopPlayback() {
   request += 1;
   player.stop();
   finishPlayback('Stopped.');
-});
+}
 
+stop.addEventListener('click', stopPlayback);
 text.addEventListener('input', () => refreshConversion(text, morse, encodeMorse));
 morse.addEventListener('input', () => refreshConversion(morse, text, decodeMorse));
 loadSettings();
 refreshConversion(text, morse, encodeMorse);
+
+const stopKeying = mountKeyer({
+  getSignal: () => ({ ...settings, volume: settings.volume / 100 }),
+  onEnable: () => {
+    if (playing) stopPlayback();
+  },
+  onCalibrated: wpm => {
+    sliderSettings[0].input.valueAsNumber = wpm;
+    refreshSettings();
+    saveSettings();
+  },
+});

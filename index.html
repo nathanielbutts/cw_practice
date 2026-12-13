@@ -35,6 +35,29 @@
       </div>
     </section>
 
+    <section class="panel" aria-labelledby="keyer-title">
+      <h2 id="keyer-title">Keyer console</h2>
+      <div class="keyer-controls">
+        <label for="keyer-mode">Key style</label>
+        <select id="keyer-mode">
+          <option value="straight">Straight key</option>
+          <option value="single">Single paddle</option>
+          <option value="iambic-a">Iambic A</option>
+          <option value="iambic-b">Iambic B</option>
+        </select>
+        <button id="keyer-capture" type="button" aria-pressed="false" aria-describedby="keyer-hint">Enable keying</button>
+        <button id="keyer-calibrate" type="button">Calibrate straight key</button>
+      </div>
+      <p class="hint" id="keyer-hint"></p>
+      <p class="hint" id="keyer-status" role="status"></p>
+      <label for="keyer-text">Decoded sending</label>
+      <textarea id="keyer-text" rows="2" readonly></textarea>
+      <div class="playback">
+        <button id="keyer-clear" type="button">Clear decoded text</button>
+        <p class="hint" id="keyer-last"></p>
+      </div>
+    </section>
+
     <section class="panel" aria-labelledby="settings-title">
       <h2 id="settings-title">Signal settings</h2>
       <div class="settings">

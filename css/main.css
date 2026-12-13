@@ -100,6 +100,32 @@ button {
 #play { background: var(--accent); color: #10231b; border-color: var(--accent); }
 button:disabled { opacity: 0.5; cursor: default; }
 
+.keyer-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.keyer-controls select {
+  color: inherit;
+  background: #232d37;
+  border: 1px solid var(--line);
+  border-radius: 0.45rem;
+  min-height: 2.75rem;
+  padding-inline: 0.5rem;
+  font: inherit;
+}
+
+#keyer-capture[aria-pressed="true"] {
+  color: #10231b;
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+#keyer-status { margin-bottom: 0.75rem; }
+#keyer-last { margin: 0; font-family: ui-monospace, monospace; }
+
 .setting {
   display: grid;
   grid-template-columns: 1fr auto;
