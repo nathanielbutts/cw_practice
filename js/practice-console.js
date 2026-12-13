@@ -14,6 +14,7 @@ const descriptions = {
 };
 
 const control = name => document.getElementById(`practice-${name}`);
+const initialCountdown = 3;
 
 export function mountPractice({ getPreferences, savePreferences, play, stop, setKeyer, clearSending, getSending }) {
   const mode = control('mode');
@@ -28,12 +29,15 @@ export function mountPractice({ getPreferences, savePreferences, play, stop, set
   const answer = control('answer');
   const continuousButton = control('continuous');
   const next = control('next');
+  const checkButton = control('check');
+  const revealButton = control('reveal');
   let round;
   let result;
   let exchange;
   let turn = 0;
   let phase = 'receive';
   let session;
+  let preparing = false;
 
   for (let number = 1; number < kochOrder.length; number++) {
     const name = number === 1 ? '1 · K and M' : `${number} · Add ${kochOrder[number]}`;
@@ -127,8 +131,8 @@ export function mountPractice({ getPreferences, savePreferences, play, stop, set
     if (sending) clearSending();
   }
 
-  function playPrompt() {
-    if (round) void play(round.text);
+  function playPrompt(delaySeconds = 0) {
+    if (round) void play(round.text, delaySeconds);
   }
 
   function reset() {
@@ -144,15 +148,15 @@ export function mountPractice({ getPreferences, savePreferences, play, stop, set
     renderRound();
   }
 
-  function present(text, sending, feedback) {
+  function present(text, sending, feedback, delaySeconds) {
     setRound(text, sending, feedback);
     if (!sending) {
       if (session) answer.focus({ preventScroll: Boolean(feedback) });
-      playPrompt();
+      playPrompt(delaySeconds);
     }
   }
 
-  function continueDrill(feedback) {
+  function continueDrill(feedback, delaySeconds) {
     if (session.words?.length === 0) {
       reset();
       result = { ...feedback, message: `${feedback.message} End of text.` };
@@ -163,7 +167,7 @@ export function mountPractice({ getPreferences, savePreferences, play, stop, set
     const sending = mode.value === 'send';
     const text = sending ? sendingPrompt(session.options)
       : session.words?.shift() ?? receivePrompt(mode.value, session.options);
-    present(text, sending, feedback);
+    present(text, sending, feedback, delaySeconds);
   }
 
   function start(continuous = false) {
@@ -186,12 +190,12 @@ export function mountPractice({ getPreferences, savePreferences, play, stop, set
       phase = 'receive';
       renderOptions();
       if (exchange) {
-        present(exchange[0].heard, false);
+        present(exchange[0].heard, false, undefined, initialCountdown);
       } else if (session) {
-        continueDrill();
+        continueDrill(undefined, initialCountdown);
       } else {
         const sending = exercise === 'send';
-        present(sending ? sendingPrompt(options) : receivePrompt(exercise, options), sending);
+        present(sending ? sendingPrompt(options) : receivePrompt(exercise, options), sending, undefined, initialCountdown);
       }
       save();
     } catch (error) {
@@ -215,7 +219,7 @@ export function mountPractice({ getPreferences, savePreferences, play, stop, set
   }
 
   function check(reveal = false) {
-    if (!round) return;
+    if (!round || preparing) return;
     const typed = answer.value.trim();
     const copy = round.sending && !reveal ? typed || getSending() : typed;
     if (!reveal && !copy.trim()) {
@@ -298,17 +302,20 @@ export function mountPractice({ getPreferences, savePreferences, play, stop, set
     playPrompt();
   });
   stopButton.addEventListener('click', stop);
-  control('check').addEventListener('click', () => check());
-  control('reveal').addEventListener('click', () => check(true));
+  checkButton.addEventListener('click', () => check());
+  revealButton.addEventListener('click', () => check(true));
   next.addEventListener('click', advance);
   renderOptions();
   renderRound();
 
   return {
-    setPlayback(message, active) {
+    setPlayback(message, active, countingDown = false) {
+      preparing = countingDown;
       control('status').textContent = message;
       replay.disabled = active;
       stopButton.disabled = !active;
+      checkButton.disabled = preparing;
+      revealButton.disabled = preparing;
     },
   };
 }

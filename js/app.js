@@ -119,16 +119,36 @@ function loadSettings() {
 function finishAudio(message) {
   const previous = audio;
   audio = undefined;
+  clearTimeout(previous?.timer);
   previous?.update(message, false);
   refreshControls();
 }
 
-async function playAudio(morseCode, owner, update) {
+function displayCountdown(secondsUntilStart, duration, attempt, update) {
+  let shown;
+  function tick() {
+    if (attempt !== request || !audio) return;
+    const remaining = secondsUntilStart();
+    if (remaining <= 0) {
+      update('Playing…', true);
+      return;
+    }
+    const seconds = Math.min(duration, Math.ceil(remaining));
+    if (seconds !== shown) {
+      shown = seconds;
+      update(`Starting in ${seconds}…`, true, true);
+    }
+    audio.timer = setTimeout(tick, Math.max(16, 1000 * (remaining - seconds + 1)));
+  }
+  tick();
+}
+
+async function playAudio(morseCode, owner, update, delaySeconds = 0) {
   stopAudio();
   stopKeying();
   const attempt = ++request;
   audio = { view: owner, update };
-  update('Starting audio…', true);
+  update('Starting audio…', true, delaySeconds > 0);
   refreshControls();
 
   try {
@@ -136,12 +156,15 @@ async function playAudio(morseCode, owner, update) {
     const started = await player.play(timeline, {
       frequency: settings.frequency,
       volume: settings.volume / 100,
+      delaySeconds,
+      onScheduled: delaySeconds > 0
+        ? remaining => displayCountdown(remaining, delaySeconds, attempt, update) : undefined,
     }, () => {
       if (attempt === request) finishAudio('Playback complete.');
     });
     if (attempt !== request || !audio) return;
-    if (started) update('Playing…', true);
-    else finishAudio('');
+    if (!started) finishAudio('');
+    else if (!delaySeconds) update('Playing…', true);
   } catch (error) {
     if (attempt === request) finishAudio(error.message);
   }
@@ -207,7 +230,7 @@ const practice = mountPractice({
     practicePreferences = values;
     saveSettings();
   },
-  play: text => playAudio(encodeMorse(text), 'practice', practice.setPlayback),
+  play: (text, delaySeconds) => playAudio(encodeMorse(text), 'practice', practice.setPlayback, delaySeconds),
   stop: () => stopAudio('practice'),
   setKeyer: needed => {
     needsPracticeKeyer = needed;

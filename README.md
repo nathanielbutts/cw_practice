@@ -40,3 +40,5 @@ Select **Enable keying** to activate the on-screen pads alongside the keyboard a
 - **Sending practice** displays a target for the same keyboard, touch, or XIAO keyer used in the Keyer view. Use the round's check button to compare the decoded sending with the target.
 
 Practice audio uses Signal settings. Scoring ignores whitespace and case and counts missing, extra, and substituted characters. The browser saves exercise preferences. Round results are shown on screen.
+
+Rounds that start with a listening prompt show a three-second countdown before the first tone. Replay and later prompts within the same session play immediately.

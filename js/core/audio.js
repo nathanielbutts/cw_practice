@@ -56,7 +56,7 @@ export class MorsePlayer {
   #request = 0;
   #volume = defaultAudio.volume;
 
-  async play(timeline, { frequency, volume = this.#volume } = {}, onEnded = () => {}) {
+  async play(timeline, { frequency, volume = this.#volume, delaySeconds = 0, onScheduled } = {}, onEnded = () => {}) {
     validateVolume(volume);
     this.stop();
     if (!timeline.tones.length) return false;
@@ -70,7 +70,7 @@ export class MorsePlayer {
     if (context.state !== 'running') await context.resume();
     if (request !== this.#request) return false;
 
-    const start = context.currentTime + scheduleAheadSeconds;
+    const start = context.currentTime + Math.max(delaySeconds, scheduleAheadSeconds);
     const active = scheduleMorse(context, context.destination, timeline, start, {
       frequency,
       volume: this.#volume,
@@ -81,6 +81,7 @@ export class MorsePlayer {
       this.#active = undefined;
       onEnded();
     }, { once: true });
+    onScheduled?.(() => start - context.currentTime);
     return true;
   }
 
