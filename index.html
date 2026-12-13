@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>CW Trainer · Engine Console</title>
+  <link rel="stylesheet" href="./css/main.css">
+  <script type="module" src="./js/app.js"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <p class="context">Engine console</p>
+      <h1>CW Trainer</h1>
+    </header>
+
+    <section class="panel transmit" aria-label="Morse playback">
+      <div class="fields">
+        <div>
+          <label for="text">Transmit text</label>
+          <textarea id="text" rows="4" maxlength="300" spellcheck="false" autocapitalize="characters">CQ CQ CQ DE KQ4TIV K</textarea>
+        </div>
+        <div>
+          <label for="morse">Morse code</label>
+          <textarea id="morse" rows="4" maxlength="2700" spellcheck="false" aria-describedby="morse-hint"></textarea>
+        </div>
+      </div>
+      <p class="hint" id="morse-hint">Edit either field. In Morse, use spaces between letters and / between words.</p>
+      <p class="error" id="input-error" role="status"></p>
+      <div class="playback">
+        <button id="play" type="button" disabled>Play Morse</button>
+        <button id="stop" type="button" disabled>Stop</button>
+        <p id="playback-status" role="status"></p>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="settings-title">
+      <h2 id="settings-title">Signal settings</h2>
+      <div class="settings">
+        <div class="setting">
+          <label for="character-wpm">Character speed</label>
+          <output id="character-wpm-value" for="character-wpm" aria-hidden="true"></output>
+          <input id="character-wpm" type="range" min="5" max="60" value="20">
+        </div>
+        <div class="setting">
+          <label for="effective-wpm">Effective speed</label>
+          <output id="effective-wpm-value" for="effective-wpm" aria-hidden="true"></output>
+          <input id="effective-wpm" type="range" min="5" max="20" value="12" aria-describedby="spacing-hint">
+        </div>
+        <div class="setting">
+          <label for="frequency">Tone frequency</label>
+          <output id="frequency-value" for="frequency" aria-hidden="true"></output>
+          <input id="frequency" type="range" min="300" max="1200" step="10" value="600">
+        </div>
+        <div class="setting">
+          <label for="volume">Volume</label>
+          <output id="volume-value" for="volume" aria-hidden="true"></output>
+          <input id="volume" type="range" min="0" max="100" value="70">
+        </div>
+        <div class="setting">
+          <label for="character-spacing">Additional character spacing</label>
+          <output id="character-spacing-value" for="character-spacing" aria-hidden="true"></output>
+          <input id="character-spacing" type="range" min="1" max="4" step="0.1" value="1" aria-describedby="spacing-hint">
+        </div>
+      </div>
+      <p class="hint" id="spacing-hint">Effective speed sets Farnsworth spacing. The multiplier lengthens character gaps only and can lower the actual speed further.</p>
+    </section>
+
+    <section class="panel" aria-labelledby="timing-title">
+      <h2 id="timing-title">Timing</h2>
+      <dl class="timing">
+        <div><dt>Dit</dt><dd><span id="dit"></span> ms</dd></div>
+        <div><dt>Dah</dt><dd><span id="dah"></span> ms</dd></div>
+        <div><dt>Element gap</dt><dd><span id="elementGap"></span> ms</dd></div>
+        <div><dt>Character gap</dt><dd><span id="characterGap"></span> ms</dd></div>
+        <div><dt>Word gap</dt><dd><span id="wordGap"></span> ms</dd></div>
+      </dl>
+    </section>
+  </main>
+</body>
+</html>
