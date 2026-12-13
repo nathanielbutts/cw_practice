@@ -23,3 +23,9 @@ For the XIAO, back up your current firmware and copy the [browser version of cod
 Press the XIAO's D8 button to change the firmware mode and select the corresponding key style in the console. Straight-key decoding uses the browser's keyboard event timestamps.
 
 To calibrate a straight key, select **Calibrate straight key** and send five comfortable dits on Space or the XIAO. The median dit duration sets the console's character WPM for practice.
+
+## Phase 3 interface
+
+Use **Playback** to convert and listen to Morse, **Keyer** to send, and **Settings** to adjust the signal, inspect timing, or choose a theme. The theme can follow the device or be set to Light or Dark. The browser saves the theme, signal settings, and selected key style.
+
+Select **Enable keying** to activate the on-screen pads alongside the keyboard and XIAO. Press and hold the straight-key pad for a dit or dah, or use the separate Dit and Dah pads with a paddle style. On a multitouch screen the two pads can be held together for iambic keying. Leaving the Keyer view or cancelling a touch stops keying.

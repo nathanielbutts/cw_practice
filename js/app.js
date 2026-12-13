@@ -1,6 +1,7 @@
 import { defaultAudio, MorsePlayer } from './core/audio.js';
 import { decodeMorse, encodeMorse } from './core/morse.js';
 import { buildTimeline, defaultTiming, getTiming } from './core/timing.js';
+import { mountNavigation, mountTheme } from './interface.js';
 import { mountKeyer } from './keyer-console.js';
 
 const text = document.getElementById('text');
@@ -8,6 +9,7 @@ const morse = document.getElementById('morse');
 const inputError = document.getElementById('input-error');
 const play = document.getElementById('play');
 const stop = document.getElementById('stop');
+const stopGlobal = document.getElementById('stop-global');
 const status = document.getElementById('playback-status');
 
 const sliderSettings = [
@@ -20,6 +22,7 @@ const sliderSettings = [
   ...setting,
   input: document.getElementById(setting.id),
   output: document.getElementById(`${setting.id}-value`),
+  summary: document.getElementById(`summary-${setting.key}`),
 }));
 
 const storageKey = 'cw-practice.engine-settings.v1';
@@ -28,10 +31,14 @@ let settings;
 let playable = false;
 let playing = false;
 let request = 0;
+let view = 'playback';
+let theme;
+let keyStyle;
 
 function refreshControls() {
   play.disabled = playing || !playable;
   stop.disabled = !playing;
+  stopGlobal.hidden = !playing || view === 'playback';
 }
 
 function refreshConversion(source, destination, convert) {
@@ -60,11 +67,12 @@ function refreshSettings() {
   const previousEffectiveWpm = effective.input.valueAsNumber;
   effective.input.max = character.input.value;
   effective.input.valueAsNumber = Math.min(previousEffectiveWpm, character.input.valueAsNumber);
-  settings = Object.fromEntries(sliderSettings.map(({ key, input, output, format }) => {
+  settings = Object.fromEntries(sliderSettings.map(({ key, input, output, summary, format }) => {
     const value = input.valueAsNumber;
     const label = format(value);
     input.setAttribute('aria-valuetext', label);
     output.value = label;
+    summary.textContent = label;
     return [key, value];
   }));
 
@@ -75,7 +83,7 @@ function refreshSettings() {
 
 function saveSettings() {
   try {
-    localStorage.setItem(storageKey, JSON.stringify(settings));
+    localStorage.setItem(storageKey, JSON.stringify({ ...settings, theme, keyStyle }));
   } catch {
     // Keep the in-memory settings available when storage fails.
   }
@@ -88,6 +96,9 @@ function loadSettings() {
   } catch {
     // The console also runs with storage disabled or an invalid saved value.
   }
+
+  theme = stored?.theme;
+  keyStyle = stored?.keyStyle;
 
   for (const { key, input, initial } of sliderSettings) {
     const value = stored?.[key];
@@ -138,12 +149,17 @@ function stopPlayback() {
 }
 
 stop.addEventListener('click', stopPlayback);
+stopGlobal.addEventListener('click', () => {
+  stopPlayback();
+  document.querySelector('.navigation [aria-current="page"]').focus();
+});
 text.addEventListener('input', () => refreshConversion(text, morse, encodeMorse));
 morse.addEventListener('input', () => refreshConversion(morse, text, decodeMorse));
 loadSettings();
 refreshConversion(text, morse, encodeMorse);
 
 const stopKeying = mountKeyer({
+  initialMode: keyStyle,
   getSignal: () => ({ ...settings, volume: settings.volume / 100 }),
   onEnable: () => {
     if (playing) stopPlayback();
@@ -153,4 +169,19 @@ const stopKeying = mountKeyer({
     refreshSettings();
     saveSettings();
   },
+  onModeChanged: mode => {
+    keyStyle = mode;
+    saveSettings();
+  },
+});
+
+mountTheme(theme, value => {
+  theme = value;
+  saveSettings();
+});
+
+mountNavigation(name => {
+  if (view === 'keyer') stopKeying();
+  view = name;
+  refreshControls();
 });

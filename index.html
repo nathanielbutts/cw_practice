@@ -3,102 +3,174 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="dark">
-  <title>CW Trainer · Engine Console</title>
+  <meta name="color-scheme" content="light dark">
+  <title>CW Trainer</title>
+  <link rel="stylesheet" href="./css/themes.css">
   <link rel="stylesheet" href="./css/main.css">
   <script type="module" src="./js/app.js"></script>
 </head>
 <body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="#playback">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        CW Trainer
+      </a>
+      <button id="stop-global" class="button-compact" type="button" hidden>Stop playback</button>
+    </div>
+  </header>
+
   <main>
-    <header>
-      <p class="context">Engine console</p>
-      <h1>CW Trainer</h1>
-    </header>
+    <nav class="navigation" aria-label="Main navigation">
+      <a href="#playback" aria-current="page">Playback</a>
+      <a href="#keyer">Keyer</a>
+      <a href="#settings">Settings</a>
+    </nav>
 
-    <section class="panel transmit" aria-label="Morse playback">
-      <div class="fields">
-        <div>
-          <label for="text">Transmit text</label>
-          <textarea id="text" rows="4" maxlength="300" spellcheck="false" autocapitalize="characters">CQ CQ CQ DE KQ4TIV K</textarea>
+    <section class="view" id="view-playback" aria-labelledby="playback-title">
+      <h1 id="playback-title" tabindex="-1">Morse playback</h1>
+      <div class="workspace">
+        <div class="panel">
+          <div class="fields">
+            <div class="field">
+              <label for="text">Transmit text</label>
+              <textarea id="text" rows="5" maxlength="300" spellcheck="false" autocapitalize="characters">CQ CQ CQ DE KQ4TIV K</textarea>
+            </div>
+            <div class="field">
+              <label for="morse">Morse code</label>
+              <textarea id="morse" rows="5" maxlength="2700" spellcheck="false" aria-describedby="morse-hint"></textarea>
+            </div>
+          </div>
+          <p class="hint" id="morse-hint">Edit either field. Use spaces between Morse letters and / between words.</p>
+          <p class="error" id="input-error" role="status"></p>
+          <div class="actions playback-actions">
+            <button id="play" class="primary" type="button" disabled><span class="play-icon" aria-hidden="true"></span>Play Morse</button>
+            <button id="stop" type="button" disabled>Stop</button>
+            <p id="playback-status" class="status" role="status"></p>
+          </div>
         </div>
-        <div>
-          <label for="morse">Morse code</label>
-          <textarea id="morse" rows="4" maxlength="2700" spellcheck="false" aria-describedby="morse-hint"></textarea>
-        </div>
-      </div>
-      <p class="hint" id="morse-hint">Edit either field. In Morse, use spaces between letters and / between words.</p>
-      <p class="error" id="input-error" role="status"></p>
-      <div class="playback">
-        <button id="play" type="button" disabled>Play Morse</button>
-        <button id="stop" type="button" disabled>Stop</button>
-        <p id="playback-status" role="status"></p>
+
+        <aside class="panel signal-summary" aria-labelledby="summary-title">
+          <h2 id="summary-title">Signal settings</h2>
+          <dl class="measurements">
+            <div><dt>Character speed</dt><dd id="summary-characterWpm"></dd></div>
+            <div><dt>Effective speed</dt><dd id="summary-effectiveWpm"></dd></div>
+            <div><dt>Tone frequency</dt><dd id="summary-frequency"></dd></div>
+            <div><dt>Volume</dt><dd id="summary-volume"></dd></div>
+            <div><dt>Character spacing</dt><dd id="summary-characterSpacing"></dd></div>
+          </dl>
+          <a href="#settings" class="panel-link">Adjust signal settings <span aria-hidden="true">→</span></a>
+        </aside>
       </div>
     </section>
 
-    <section class="panel" aria-labelledby="keyer-title">
-      <h2 id="keyer-title">Keyer console</h2>
-      <div class="keyer-controls">
-        <label for="keyer-mode">Key style</label>
-        <select id="keyer-mode">
-          <option value="straight">Straight key</option>
-          <option value="single">Single paddle</option>
-          <option value="iambic-a">Iambic A</option>
-          <option value="iambic-b">Iambic B</option>
-        </select>
-        <button id="keyer-capture" type="button" aria-pressed="false" aria-describedby="keyer-hint">Enable keying</button>
-        <button id="keyer-calibrate" type="button">Calibrate straight key</button>
-      </div>
-      <p class="hint" id="keyer-hint"></p>
-      <p class="hint" id="keyer-status" role="status"></p>
-      <label for="keyer-text">Decoded sending</label>
-      <textarea id="keyer-text" rows="2" readonly></textarea>
-      <div class="playback">
-        <button id="keyer-clear" type="button">Clear decoded text</button>
-        <p class="hint" id="keyer-last"></p>
+    <section class="view" id="view-keyer" aria-labelledby="keyer-title" hidden>
+      <h1 id="keyer-title" tabindex="-1">CW keyer</h1>
+      <div class="workspace keyer-workspace">
+        <div class="panel">
+          <div class="keyer-toolbar">
+            <div class="field">
+              <label for="keyer-mode">Key style</label>
+              <select id="keyer-mode">
+                <option value="straight">Straight key</option>
+                <option value="single">Single paddle</option>
+                <option value="iambic-a">Iambic A</option>
+                <option value="iambic-b">Iambic B</option>
+              </select>
+            </div>
+            <button id="keyer-capture" class="primary" type="button" aria-pressed="false" aria-describedby="keyer-hint">Enable keying</button>
+          </div>
+          <div class="key-pads" aria-label="Touch keying controls" role="group">
+            <button id="pad-straight" class="key-pad" type="button" tabindex="-1" disabled>
+              <span class="pad-symbol straight-symbol" aria-hidden="true"></span>
+              Straight key
+            </button>
+            <button id="pad-dit" class="key-pad" type="button" tabindex="-1" disabled hidden>
+              <span class="pad-symbol dit-symbol" aria-hidden="true"></span>
+              Dit
+            </button>
+            <button id="pad-dah" class="key-pad" type="button" tabindex="-1" disabled hidden>
+              <span class="pad-symbol dah-symbol" aria-hidden="true"></span>
+              Dah
+            </button>
+          </div>
+          <p class="status keyer-status" id="keyer-status" role="status"></p>
+          <p class="hint" id="keyer-hint"></p>
+          <div class="actions calibration-actions">
+            <button id="keyer-calibrate" class="secondary" type="button">Calibrate straight key</button>
+          </div>
+        </div>
+
+        <div class="panel decoded-panel">
+          <h2><label for="keyer-text">Decoded sending</label></h2>
+          <textarea id="keyer-text" rows="7" readonly></textarea>
+          <div class="actions">
+            <button id="keyer-clear" class="secondary" type="button">Clear decoded text</button>
+            <p class="hint" id="keyer-last"></p>
+          </div>
+        </div>
       </div>
     </section>
 
-    <section class="panel" aria-labelledby="settings-title">
-      <h2 id="settings-title">Signal settings</h2>
-      <div class="settings">
-        <div class="setting">
-          <label for="character-wpm">Character speed</label>
-          <output id="character-wpm-value" for="character-wpm" aria-hidden="true"></output>
-          <input id="character-wpm" type="range" min="5" max="60" value="20">
-        </div>
-        <div class="setting">
-          <label for="effective-wpm">Effective speed</label>
-          <output id="effective-wpm-value" for="effective-wpm" aria-hidden="true"></output>
-          <input id="effective-wpm" type="range" min="5" max="20" value="12" aria-describedby="spacing-hint">
-        </div>
-        <div class="setting">
-          <label for="frequency">Tone frequency</label>
-          <output id="frequency-value" for="frequency" aria-hidden="true"></output>
-          <input id="frequency" type="range" min="300" max="1200" step="10" value="600">
-        </div>
-        <div class="setting">
-          <label for="volume">Volume</label>
-          <output id="volume-value" for="volume" aria-hidden="true"></output>
-          <input id="volume" type="range" min="0" max="100" value="70">
-        </div>
-        <div class="setting">
-          <label for="character-spacing">Additional character spacing</label>
-          <output id="character-spacing-value" for="character-spacing" aria-hidden="true"></output>
-          <input id="character-spacing" type="range" min="1" max="4" step="0.1" value="1" aria-describedby="spacing-hint">
+    <section class="view" id="view-settings" aria-labelledby="settings-title" hidden>
+      <h1 id="settings-title" tabindex="-1">Settings</h1>
+      <div class="workspace">
+        <section class="panel" aria-labelledby="signal-title">
+          <h2 id="signal-title">Signal</h2>
+          <div class="settings">
+            <div class="setting">
+              <label for="character-wpm">Character speed</label>
+              <output id="character-wpm-value" for="character-wpm" aria-hidden="true"></output>
+              <input id="character-wpm" type="range" min="5" max="60" value="20">
+            </div>
+            <div class="setting">
+              <label for="effective-wpm">Effective speed</label>
+              <output id="effective-wpm-value" for="effective-wpm" aria-hidden="true"></output>
+              <input id="effective-wpm" type="range" min="5" max="20" value="12" aria-describedby="spacing-hint">
+            </div>
+            <div class="setting">
+              <label for="frequency">Tone frequency</label>
+              <output id="frequency-value" for="frequency" aria-hidden="true"></output>
+              <input id="frequency" type="range" min="300" max="1200" step="10" value="600">
+            </div>
+            <div class="setting">
+              <label for="volume">Volume</label>
+              <output id="volume-value" for="volume" aria-hidden="true"></output>
+              <input id="volume" type="range" min="0" max="100" value="70">
+            </div>
+            <div class="setting">
+              <label for="character-spacing">Additional character spacing</label>
+              <output id="character-spacing-value" for="character-spacing" aria-hidden="true"></output>
+              <input id="character-spacing" type="range" min="1" max="4" step="0.1" value="1" aria-describedby="spacing-hint">
+            </div>
+          </div>
+          <p class="hint" id="spacing-hint">Effective speed sets Farnsworth spacing. The multiplier lengthens gaps between characters.</p>
+        </section>
+
+        <div class="panel-stack">
+          <section class="panel" aria-labelledby="appearance-title">
+            <h2 id="appearance-title">Appearance</h2>
+            <div class="field">
+              <label for="theme">Theme</label>
+              <select id="theme">
+                <option value="system">Follow device</option>
+                <option value="light">Light</option>
+                <option value="dark">Dark</option>
+              </select>
+            </div>
+          </section>
+          <section class="panel" aria-labelledby="timing-title">
+            <h2 id="timing-title">Timing</h2>
+            <dl class="measurements">
+              <div><dt>Dit</dt><dd><span id="dit"></span> ms</dd></div>
+              <div><dt>Dah</dt><dd><span id="dah"></span> ms</dd></div>
+              <div><dt>Element gap</dt><dd><span id="elementGap"></span> ms</dd></div>
+              <div><dt>Character gap</dt><dd><span id="characterGap"></span> ms</dd></div>
+              <div><dt>Word gap</dt><dd><span id="wordGap"></span> ms</dd></div>
+            </dl>
+          </section>
         </div>
       </div>
-      <p class="hint" id="spacing-hint">Effective speed sets Farnsworth spacing. The multiplier lengthens character gaps only and can lower the actual speed further.</p>
-    </section>
-
-    <section class="panel" aria-labelledby="timing-title">
-      <h2 id="timing-title">Timing</h2>
-      <dl class="timing">
-        <div><dt>Dit</dt><dd><span id="dit"></span> ms</dd></div>
-        <div><dt>Dah</dt><dd><span id="dah"></span> ms</dd></div>
-        <div><dt>Element gap</dt><dd><span id="elementGap"></span> ms</dd></div>
-        <div><dt>Character gap</dt><dd><span id="characterGap"></span> ms</dd></div>
-        <div><dt>Word gap</dt><dd><span id="wordGap"></span> ms</dd></div>
-      </dl>
     </section>
   </main>
 </body>

@@ -13,7 +13,12 @@ function keyboardCode(event) {
   return event.code;
 }
 
-export function mountKeyer({ getSignal, onEnable, onCalibrated }) {
+function eventTime(event) {
+  const now = performance.now();
+  return event.timeStamp > 0 && event.timeStamp <= now ? event.timeStamp : now;
+}
+
+export function mountKeyer({ initialMode, getSignal, onEnable, onCalibrated, onModeChanged }) {
   const mode = document.getElementById('keyer-mode');
   const capture = document.getElementById('keyer-capture');
   const calibrate = document.getElementById('keyer-calibrate');
@@ -22,6 +27,12 @@ export function mountKeyer({ getSignal, onEnable, onCalibrated }) {
   const status = document.getElementById('keyer-status');
   const output = document.getElementById('keyer-text');
   const last = document.getElementById('keyer-last');
+  const pads = [
+    ['straight', document.getElementById('pad-straight')],
+    ['.', document.getElementById('pad-dit')],
+    ['-', document.getElementById('pad-dah')],
+  ];
+  if ([...mode.options].some(option => option.value === initialMode)) mode.value = initialMode;
   const sidetone = new Sidetone();
   const held = new Map();
   let dit;
@@ -51,9 +62,19 @@ export function mountKeyer({ getSignal, onEnable, onCalibrated }) {
   function updateMode() {
     const straight = mode.value === 'straight';
     calibrate.disabled = !straight;
+    calibrate.parentElement.hidden = !straight;
+    for (const [element, pad] of pads) pad.hidden = (element === 'straight') !== straight;
     hint.textContent = straight
-      ? 'Hold Space or use the XIAO in Straight mode. Press Escape to stop keying.'
-      : 'Z sends dits and X sends dahs. The XIAO web firmware sends the same keys. Press Escape to stop keying.';
+      ? 'Hold the pad, press Space, or use the XIAO in Straight mode. Escape stops keying.'
+      : 'Hold the pads, use Z for dit and X for dah, or use the XIAO in Paddle mode. Escape stops keying.';
+  }
+
+  function updatePads() {
+    const down = new Set(held.values());
+    for (const [element, pad] of pads) {
+      pad.disabled = !active;
+      pad.toggleAttribute('data-held', down.has(element));
+    }
   }
 
   function disarm(message = 'Keying off.') {
@@ -70,13 +91,14 @@ export function mountKeyer({ getSignal, onEnable, onCalibrated }) {
     capture.textContent = 'Enable keying';
     capture.setAttribute('aria-pressed', 'false');
     status.textContent = message;
+    updatePads();
   }
 
   async function arm(calibrating = false) {
     const attempt = ++request;
     pending = true;
     onEnable();
-    capture.focus();
+    capture.focus({ preventScroll: true });
     try {
       await sidetone.unlock();
       if (attempt !== request) return;
@@ -91,6 +113,7 @@ export function mountKeyer({ getSignal, onEnable, onCalibrated }) {
       capture.textContent = 'Stop keying';
       capture.setAttribute('aria-pressed', 'true');
       status.textContent = calibrating ? `Send ${sampleCount} comfortable dits (0/${sampleCount}).` : `Keying at ${characterWpm} WPM.`;
+      updatePads();
     } catch (error) {
       if (attempt === request) disarm(error.message);
     }
@@ -137,31 +160,55 @@ export function mountKeyer({ getSignal, onEnable, onCalibrated }) {
     if (!element) return;
     event.preventDefault();
     if (!active || event.repeat) return;
-    const now = performance.now();
-    const at = event.timeStamp > 0 && event.timeStamp <= now ? event.timeStamp : now;
+    if (pressed) pressInput(code, element, eventTime(event));
+    else releaseInput(code, eventTime(event));
+  }
 
-    if (pressed) {
-      if (held.has(code)) return;
-      const alreadyHeld = [...held.values()].includes(element);
-      held.set(code, element);
-      if (alreadyHeld) return;
-      if (straight) {
-        straightStart = at;
-        if (!samples) decoder.begin(at);
-        sidetone.sound(getSignal());
-      } else {
-        paddles.press(element);
-      }
+  function pressInput(id, element, at) {
+    if (held.has(id)) return;
+    const alreadyHeld = [...held.values()].includes(element);
+    held.set(id, element);
+    if (alreadyHeld) return;
+    if (element === 'straight') {
+      straightStart = at;
+      if (!samples) decoder.begin(at);
+      sidetone.sound(getSignal());
     } else {
-      if (!held.delete(code) || [...held.values()].includes(element)) return;
-      if (straight) finishStraight(at);
-      else paddles.release(element);
+      paddles.press(element);
     }
+    updatePads();
+  }
+
+  function releaseInput(id, at) {
+    const element = held.get(id);
+    if (!held.delete(id) || [...held.values()].includes(element)) return;
+    if (element === 'straight') finishStraight(at);
+    else paddles.release(element);
+    updatePads();
+  }
+
+  for (const [element, pad] of pads) {
+    pad.addEventListener('pointerdown', event => {
+      if (!active || event.button !== 0) return;
+      event.preventDefault();
+      pad.setPointerCapture(event.pointerId);
+      pressInput(event.pointerId, element, eventTime(event));
+    });
+    pad.addEventListener('pointerup', event => releaseInput(event.pointerId, eventTime(event)));
+    const cancelPointer = event => {
+      if (held.has(event.pointerId)) disarm();
+    };
+    pad.addEventListener('pointercancel', cancelPointer);
+    pad.addEventListener('lostpointercapture', cancelPointer);
+    pad.addEventListener('contextmenu', event => {
+      if (active) event.preventDefault();
+    });
   }
 
   mode.addEventListener('change', () => {
     disarm();
     updateMode();
+    onModeChanged(mode.value);
   });
   capture.addEventListener('click', () => {
     if (active || pending) disarm();
