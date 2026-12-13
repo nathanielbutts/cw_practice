@@ -33,7 +33,7 @@ export function mountPractice({ getPreferences, savePreferences, play, stop, set
   let exchange;
   let turn = 0;
   let phase = 'receive';
-  let continuous = false;
+  let session;
 
   for (let number = 1; number < kochOrder.length; number++) {
     const name = number === 1 ? '1 · K and M' : `${number} · Add ${kochOrder[number]}`;
@@ -68,41 +68,45 @@ export function mountPractice({ getPreferences, savePreferences, play, stop, set
     const exercise = mode.value;
     control('lesson-field').hidden = exercise !== 'koch';
     control('alphabet-field').hidden = !['recognize', 'groups', 'send'].includes(exercise);
-    control('count-field').hidden = !['koch', 'groups', 'words', 'callsigns', 'send'].includes(exercise);
+    control('count-field').hidden = Boolean(session) || !['koch', 'groups', 'words', 'callsigns', 'send'].includes(exercise);
     control('size-field').hidden = !['koch', 'groups', 'send'].includes(exercise);
     control('operator-field').hidden = exercise !== 'qso';
     control('custom-field').hidden = exercise !== 'custom';
     control('count-label').textContent = { words: 'Words per round', callsigns: 'Callsigns per round' }[exercise] || 'Groups per round';
     control('characters').textContent = [...lessonCharacters(Number(lesson.value))].join('  ');
     control('start').textContent = exercise === 'qso' ? 'Start QSO' : 'Start round';
-    continuousButton.hidden = exercise !== 'recognize';
-    continuousButton.textContent = continuous ? 'End continuous' : 'Continuous';
+    control('start').disabled = Boolean(session);
+    for (const input of [size, operator, custom]) input.disabled = Boolean(session);
+    continuousButton.textContent = session ? 'End continuous' : 'Continuous';
   }
 
   function renderRound() {
     const sending = Boolean(round?.sending);
     const replying = sending && Boolean(exchange);
     const receive = Boolean(round) && !sending;
+    const singleCharacter = Boolean(session) && mode.value === 'recognize';
     const title = exchange ? `QSO ${turn + 1} of ${exchange.length} · ${replying ? 'Reply' : 'Receive'}`
       : sending ? 'Sending target' : 'Copy by ear';
     control('round-title').textContent = title;
-    control('instructions').textContent = replying ? 'Send the reply with the keyer or type it in the reply field.'
-      : continuous ? 'Type one character and press Enter or Submit answer. The next character plays after each submission.'
-        : descriptions[mode.value];
+    let instructions = replying ? 'Send the reply with the keyer or type it in the reply field.' : descriptions[mode.value];
+    if (session && mode.value === 'koch') instructions = 'Copy one group at a time from the selected lesson.';
+    if (session && !sending) instructions += ' Press Enter or Submit answer to advance.';
+    control('instructions').textContent = instructions;
     control('target').hidden = !sending;
     control('target').textContent = sending ? round.text : '';
     control('player').hidden = !round;
     replay.textContent = sending ? 'Listen to target' : 'Replay prompt';
     control('copy').hidden = !receive && !replying;
     control('copy').querySelector('label').textContent = replying ? 'Typed reply (optional)' : 'Your copy';
-    answer.maxLength = continuous ? 1 : 600;
-    answer.rows = continuous ? 1 : 3;
-    answer.enterKeyHint = continuous ? 'go' : 'enter';
+    answer.maxLength = singleCharacter ? 1 : 600;
+    answer.rows = singleCharacter ? 1 : 3;
+    answer.enterKeyHint = session ? 'go' : 'enter';
     control('grade').hidden = !round;
     control('check').textContent = replying ? 'Check reply' : sending ? 'Check sending'
-      : continuous ? 'Submit answer' : 'Check copy';
-    control('reveal').hidden = sending;
-    control('reveal').textContent = continuous ? 'Skip character' : 'Reveal answer';
+      : session ? 'Submit answer' : 'Check copy';
+    control('reveal').hidden = sending && !session;
+    const skipLabel = replying ? 'Skip reply' : sending ? 'Skip target' : singleCharacter ? 'Skip character' : 'Skip prompt';
+    control('reveal').textContent = session ? skipLabel : 'Reveal answer';
     control('feedback').hidden = !result;
     control('result').textContent = result?.message || '';
     control('correct').hidden = !result?.showAnswer;
@@ -134,59 +138,98 @@ export function mountPractice({ getPreferences, savePreferences, play, stop, set
     exchange = undefined;
     turn = 0;
     phase = 'receive';
-    continuous = false;
+    session = undefined;
     control('error').textContent = '';
     renderOptions();
     renderRound();
   }
 
-  function continueRecognition(feedback) {
-    setRound(receivePrompt('recognize', { alphabet: alphabet.value }), false, feedback);
-    answer.focus({ preventScroll: Boolean(feedback) });
-    playPrompt();
+  function present(text, sending, feedback) {
+    setRound(text, sending, feedback);
+    if (!sending) {
+      if (session) answer.focus({ preventScroll: Boolean(feedback) });
+      playPrompt();
+    }
   }
 
-  function start() {
-    if ([count, size].some(input => !input.parentElement.hidden && !input.reportValidity())) return;
+  function continueDrill(feedback) {
+    if (session.words?.length === 0) {
+      reset();
+      result = { ...feedback, message: `${feedback.message} End of text.` };
+      renderRound();
+      continuousButton.focus({ preventScroll: true });
+      return;
+    }
+    const sending = mode.value === 'send';
+    const text = sending ? sendingPrompt(session.options)
+      : session.words?.shift() ?? receivePrompt(mode.value, session.options);
+    present(text, sending, feedback);
+  }
+
+  function start(continuous = false) {
+    const checkSize = ['koch', 'groups', 'send'].includes(mode.value);
+    const checkCount = ['koch', 'groups', 'words', 'callsigns', 'send'].includes(mode.value) && !continuous;
+    const invalid = (checkSize && !size.reportValidity()) ||
+      (checkCount && !count.reportValidity());
+    if (invalid) return;
     const options = {
-      lesson: Number(lesson.value), alphabet: alphabet.value, count: count.valueAsNumber,
+      lesson: Number(lesson.value), alphabet: alphabet.value, count: continuous ? 1 : count.valueAsNumber,
       size: size.valueAsNumber, custom: custom.value,
     };
     try {
-      continuous = false;
+      const exercise = mode.value;
+      const newExchange = exercise === 'qso' ? qsoExchange(operator.value) : undefined;
+      const passage = continuous && exercise === 'custom' ? receivePrompt(exercise, options) : undefined;
+      session = continuous ? { options, words: passage?.split(' '), operator: operator.value } : undefined;
+      exchange = newExchange;
+      turn = 0;
+      phase = 'receive';
       renderOptions();
-      if (mode.value === 'qso') {
-        const newExchange = qsoExchange(operator.value);
-        exchange = newExchange;
-        turn = 0;
-        phase = 'receive';
-        setRound(exchange[turn].heard);
-      } else if (mode.value === 'send') {
-        setRound(sendingPrompt(options), true);
+      if (exchange) {
+        present(exchange[0].heard, false);
+      } else if (session) {
+        continueDrill();
       } else {
-        setRound(receivePrompt(mode.value, options));
+        const sending = exercise === 'send';
+        present(sending ? sendingPrompt(options) : receivePrompt(exercise, options), sending);
       }
       save();
-      if (!round.sending) playPrompt();
     } catch (error) {
       control('error').textContent = error.message;
     }
   }
 
+  function continuousFeedback(copy, skipped) {
+    if (mode.value === 'recognize') {
+      const verdict = skipped ? 'Skipped.' : copy.toUpperCase() === round.text ? 'Correct.' : 'Incorrect.';
+      return { message: `${verdict} That was ${round.text}.` };
+    }
+    const message = skipped ? 'Skipped. Previous prompt:' : `${gradeCopy(round.text, copy).message} Previous prompt:`;
+    return { message, showAnswer: true, expected: round.text };
+  }
+
+  function gradeCopy(prompt, copy) {
+    const { errors, accuracy } = scoreCopy(prompt, copy);
+    const message = `${Math.floor(accuracy)}% accuracy · ${errors} character ${errors === 1 ? 'error' : 'errors'}.`;
+    return { accuracy, message };
+  }
+
   function check(reveal = false) {
     if (!round) return;
     const typed = answer.value.trim();
-    const copy = round.sending ? typed || getSending() : typed;
+    const copy = round.sending && !reveal ? typed || getSending() : typed;
     if (!reveal && !copy.trim()) {
-      const message = round.sending ? 'Send the target before checking.' : 'Enter what you heard, or reveal the answer.';
+      const message = round.sending ? 'Send the target before checking.'
+        : session ? 'Enter what you heard, or skip this prompt.' : 'Enter what you heard, or reveal the answer.';
       result = { message };
       renderRound();
-      if (continuous) answer.focus({ preventScroll: true });
+      if (session && !control('copy').hidden) answer.focus({ preventScroll: true });
       return;
     }
-    if (continuous) {
-      const verdict = reveal ? 'Skipped.' : copy.toUpperCase() === round.text ? 'Correct.' : 'Incorrect.';
-      continueRecognition({ message: `${verdict} That was ${round.text}.` });
+    if (session) {
+      const feedback = continuousFeedback(copy, reveal);
+      if (exchange) advanceExchange(feedback);
+      else continueDrill(feedback);
       return;
     }
     stop();
@@ -194,11 +237,8 @@ export function mountPractice({ getPreferences, savePreferences, play, stop, set
       round.revealed = true;
       result = { message: 'Answer revealed.', showAnswer: true };
     } else {
-      const { errors, accuracy } = scoreCopy(round.text, copy);
-      result = {
-        message: `${Math.floor(accuracy)}% accuracy · ${errors} character ${errors === 1 ? 'error' : 'errors'}.`,
-        showAnswer: !round.sending,
-      };
+      const { message, accuracy } = gradeCopy(round.text, copy);
+      result = { message, showAnswer: !round.sending };
       if (mode.value === 'koch' && !round.revealed && accuracy >= kochPass) round.kochPassed = true;
       if (result.showAnswer) round.revealed = true;
     }
@@ -214,18 +254,25 @@ export function mountPractice({ getPreferences, savePreferences, play, stop, set
     renderRound();
   }
 
+  function advanceExchange(feedback) {
+    if (phase === 'receive') {
+      phase = 'reply';
+      present(exchange[turn].reply, true, feedback);
+      return;
+    }
+    phase = 'receive';
+    turn += 1;
+    if (turn === exchange.length && session) {
+      exchange = qsoExchange(session.operator);
+      turn = 0;
+      feedback.message = `QSO complete. ${feedback.message}`;
+    }
+    present(exchange[turn].heard, false, feedback);
+  }
+
   function advance() {
-    if (exchange) {
-      if (phase === 'receive') {
-        phase = 'reply';
-        setRound(exchange[turn].reply, true);
-      } else {
-        phase = 'receive';
-        turn += 1;
-        setRound(exchange[turn].heard);
-        playPrompt();
-      }
-    } else {
+    if (exchange) advanceExchange();
+    else {
       lesson.selectedIndex += 1;
       renderOptions();
       start();
@@ -236,24 +283,18 @@ export function mountPractice({ getPreferences, savePreferences, play, stop, set
     save();
     reset();
   });
-  control('start').addEventListener('click', start);
+  control('start').addEventListener('click', () => start());
   continuousButton.addEventListener('click', () => {
-    if (continuous) {
-      reset();
-      return;
-    }
-    continuous = true;
-    save();
-    renderOptions();
-    continueRecognition();
+    if (session) reset();
+    else start(true);
   });
   answer.addEventListener('keydown', event => {
-    if (!continuous || event.key !== 'Enter' || event.isComposing) return;
+    if (!session || event.key !== 'Enter' || event.isComposing) return;
     event.preventDefault();
     if (!event.repeat) check();
   });
   replay.addEventListener('click', () => {
-    if (continuous) answer.focus({ preventScroll: true });
+    if (session && !control('copy').hidden) answer.focus({ preventScroll: true });
     playPrompt();
   });
   stopButton.addEventListener('click', stop);
