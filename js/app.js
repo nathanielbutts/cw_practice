@@ -5,6 +5,7 @@ import { mountNavigation, mountTheme } from './interface.js';
 import { mountKeyer } from './keyer-console.js';
 import { mountPractice } from './practice-console.js';
 import { mountProgress } from './progress-view.js';
+import { mountReceive } from './receive-view.js';
 
 const text = document.getElementById('text');
 const morse = document.getElementById('morse');
@@ -144,7 +145,7 @@ function displayCountdown(secondsUntilStart, duration, attempt, update) {
   tick();
 }
 
-async function playAudio(morseCode, owner, update, delaySeconds = 0) {
+async function playAudio(morseCode, owner, update, delaySeconds = 0, conditions) {
   stopAudio();
   stopKeying();
   const attempt = ++request;
@@ -159,6 +160,7 @@ async function playAudio(morseCode, owner, update, delaySeconds = 0) {
       frequency: settings.frequency,
       volume: settings.volume / 100,
       delaySeconds,
+      conditions,
       onScheduled: countdown
         ? remaining => displayCountdown(remaining, delaySeconds, attempt, update) : undefined,
     }, () => {
@@ -235,7 +237,7 @@ const practice = mountPractice({
     practicePreferences = values;
     saveSettings();
   },
-  play: (text, delaySeconds) => playAudio(encodeMorse(text), 'practice', practice.setPlayback, delaySeconds),
+  play: (text, delaySeconds, conditions) => playAudio(encodeMorse(text), 'practice', practice.setPlayback, delaySeconds, conditions),
   stop: () => stopAudio('practice'),
   setKeyer: needed => {
     needsPracticeKeyer = needed;
@@ -252,6 +254,11 @@ const practice = mountPractice({
   },
 });
 
+const receiver = mountReceive({ onStart: () => {
+  stopAudio();
+  stopKeying();
+} });
+
 mountTheme(theme, value => {
   theme = value;
   saveSettings();
@@ -259,8 +266,10 @@ mountTheme(theme, value => {
 
 mountNavigation(name => {
   if (view === 'keyer' || view === 'practice') stopKeying();
+  if (view === 'receive') receiver.stop();
   view = name;
   placeKeyer();
   if (view === 'progress') progress.render();
+  if (view === 'receive') receiver.show();
   refreshControls();
 });

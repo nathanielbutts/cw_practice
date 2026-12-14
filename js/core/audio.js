@@ -1,3 +1,5 @@
+import { fadeGain, interferenceStations } from './conditions.js';
+
 export const defaultAudio = Object.freeze({ frequency: 600, volume: 0.7 });
 
 const envelopeSeconds = 0.004;
@@ -50,13 +52,70 @@ export function scheduleMorse(context, destination, timeline, start, {
   return { oscillator, output };
 }
 
+function scheduleNoise(context, destination, start, duration, level) {
+  const count = context.sampleRate;
+  const audio = context.createBuffer(1, count, context.sampleRate);
+  const samples = audio.getChannelData(0);
+  for (let index = 0; index < count; index++) samples[index] = Math.random() * 2 - 1;
+  const source = context.createBufferSource();
+  source.buffer = audio;
+  source.loop = true;
+  const filter = context.createBiquadFilter();
+  filter.type = 'lowpass';
+  filter.frequency.value = 2600;
+  const gain = context.createGain();
+  const end = start + duration;
+  const ramp = Math.min(0.015, duration / 2);
+  gain.gain.setValueAtTime(0, start);
+  gain.gain.linearRampToValueAtTime(level, start + ramp);
+  gain.gain.setValueAtTime(level, end - ramp);
+  gain.gain.linearRampToValueAtTime(0, end);
+  source.connect(filter).connect(gain).connect(destination);
+  source.start(start);
+  source.stop(end);
+  source.addEventListener('ended', () => {
+    source.disconnect();
+    filter.disconnect();
+    gain.disconnect();
+  }, { once: true });
+  return source;
+}
+
+function schedulePracticeAudio(context, timeline, start, frequency, volume, conditions) {
+  const effects = conditions?.noise || conditions?.qrm || conditions?.qsb || conditions?.pileup;
+  if (!effects) {
+    return { ...scheduleMorse(context, context.destination, timeline, start, { frequency, volume }), extraSources: [] };
+  }
+  const output = context.createGain();
+  output.gain.value = volume;
+  output.connect(context.destination);
+  const station = scheduleMorse(context, output, timeline, start, { frequency, volume: 0.55 });
+  if (conditions.qsb) {
+    const phaseSeconds = 2.4 * Math.random();
+    station.output.gain.setValueAtTime(0.55 * fadeGain(phaseSeconds), start);
+    for (let elapsed = 0.06; elapsed < timeline.duration; elapsed += 0.06) {
+      station.output.gain.linearRampToValueAtTime(0.55 * fadeGain(elapsed + phaseSeconds), start + elapsed);
+    }
+  }
+  const extraSources = interferenceStations(timeline.duration, conditions).map(interferer =>
+    scheduleMorse(context, output, interferer.timeline, start + interferer.delay, {
+      frequency: frequency + interferer.offset,
+      volume: interferer.level,
+    }).oscillator);
+  if (conditions.noise) {
+    extraSources.push(scheduleNoise(context, output, start, timeline.duration, conditions.noise * 0.045));
+  }
+  station.oscillator.addEventListener('ended', () => output.disconnect(), { once: true });
+  return { oscillator: station.oscillator, output, extraSources };
+}
+
 export class MorsePlayer {
   #context;
   #active;
   #request = 0;
   #volume = defaultAudio.volume;
 
-  async play(timeline, { frequency, volume = this.#volume, delaySeconds = 0, onScheduled } = {}, onEnded = () => {}) {
+  async play(timeline, { frequency, volume = this.#volume, delaySeconds = 0, onScheduled, conditions } = {}, onEnded = () => {}) {
     validateVolume(volume);
     this.stop();
     if (!timeline.tones.length) return false;
@@ -71,10 +130,7 @@ export class MorsePlayer {
     if (request !== this.#request) return false;
 
     const start = context.currentTime + Math.max(delaySeconds, scheduleAheadSeconds);
-    const active = scheduleMorse(context, context.destination, timeline, start, {
-      frequency,
-      volume: this.#volume,
-    });
+    const active = schedulePracticeAudio(context, timeline, start, frequency ?? defaultAudio.frequency, this.#volume, conditions);
     this.#active = active;
     active.oscillator.addEventListener('ended', () => {
       if (this.#active !== active) return;
@@ -103,6 +159,7 @@ export class MorsePlayer {
     // Let the master gain fall briefly before stopping to avoid a cut-off click.
     active.output.gain.setTargetAtTime(0, time, 0.001);
     active.oscillator.stop(time + envelopeSeconds);
+    for (const source of active.extraSources) source.stop(time + envelopeSeconds);
   }
 }
 

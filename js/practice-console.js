@@ -23,6 +23,8 @@ export function mountPractice({
   const lesson = control('lesson');
   const alphabet = control('alphabet');
   const adaptive = control('adaptive');
+  const noise = control('noise');
+  const conditions = ['qrm', 'qsb', 'pileup'].map(name => [name, control(name)]);
   const count = control('count');
   const size = control('size');
   const operator = control('operator');
@@ -61,6 +63,8 @@ export function mountPractice({
   }
   if (typeof stored[operator.id] === 'string') operator.value = stored[operator.id];
   adaptive.checked = stored[adaptive.id] === true;
+  noise.value = ['0', '1', '2', '3'].includes(stored[noise.id]) ? stored[noise.id] : '0';
+  for (const [, field] of conditions) field.checked = stored[field.id] === true;
 
   function save() {
     savePreferences({
@@ -68,6 +72,8 @@ export function mountPractice({
       [lesson.id]: lesson.value,
       [alphabet.id]: alphabet.value,
       [adaptive.id]: adaptive.checked,
+      [noise.id]: noise.value,
+      ...Object.fromEntries(conditions.map(([, field]) => [field.id, field.checked])),
       [count.id]: count.valueAsNumber,
       [size.id]: size.valueAsNumber,
       [operator.id]: operator.value,
@@ -141,7 +147,11 @@ export function mountPractice({
   function playPrompt(delaySeconds = 0) {
     if (!round) return;
     round.heardAt = null;
-    void play(round.text, delaySeconds);
+    const effects = round.sending ? undefined : {
+      noise: Number(noise.value),
+      ...Object.fromEntries(conditions.map(([name, field]) => [name, field.checked])),
+    };
+    void play(round.text, delaySeconds, effects);
   }
 
   function reset() {
@@ -306,6 +316,8 @@ export function mountPractice({
     save();
     reset();
   });
+  noise.addEventListener('change', save);
+  for (const [, field] of conditions) field.addEventListener('change', save);
   control('start').addEventListener('click', () => start());
   continuousButton.addEventListener('click', () => {
     if (session) reset();

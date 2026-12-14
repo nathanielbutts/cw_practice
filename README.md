@@ -50,3 +50,9 @@ The **Progress** view shows scored prompts, character-weighted accuracy, and ave
 Use **Adaptive practice** in Character recognition to hear a greater share of characters you have missed in recent listening attempts. The selected character set and Signal settings still apply.
 
 History lives in the current browser. Export it as JSON or import a backup to merge attempts by ID. Exports contain scores, timestamps, response times, and character tallies.
+
+## Phase 6 receive and on-air practice
+
+- Open **Receive** over HTTPS or localhost. Click **Start receiver** and allow audio input. For a USB-connected radio such as the X6100, stop the receiver, select the radio's USB audio input, then start again. The browser processes audio locally and leaves your radio in receive.
+- Match **CW pitch** to the signal in the spectrum and set **Expected speed** close to the sender's WPM. The shaded region shows the receive filter. Narrow **Filter bandwidth** to reject a neighboring signal, or widen it if the tone drifts. If random characters appear between transmissions, raise **Minimum tone level**. Lower it if clean but faint tones are missed. Input level is reported in dBFS.
+- Open **On-air conditions** in Practice to mix in band noise, nearby CW (QRM), amplitude fading (QSB), or two overlapping calls (pileup). Settings apply to the next listening prompt or replay. The target remains the signal at the pitch set in Signal settings.

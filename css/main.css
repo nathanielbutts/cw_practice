@@ -381,8 +381,32 @@ button.button-compact { font-size: 0.875rem; padding-inline: 0.75rem; }
 #progress-data-status { margin-bottom: 0; }
 
 @media (max-width: 35rem) {
-  .navigation { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0; }
+  .navigation { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0; }
   .navigation a { font-size: 0.81rem; padding-inline: 0; }
   .progress-metrics { grid-template-columns: minmax(0, 1fr); gap: 0.5rem; }
   .progress-table td:has(time) { white-space: normal; }
+}
+
+.receive-workspace { grid-template-columns: minmax(15rem, 1fr) minmax(0, 1.7fr); }
+.receive-filters { display: grid; gap: 0.65rem; margin-top: 1.15rem; }
+.receive-filters output { white-space: nowrap; }
+.receive-spectrum {
+  display: block;
+  width: 100%;
+  height: 11rem;
+  border: 1px solid var(--line);
+  border-radius: 0.55rem;
+  background: var(--field);
+}
+#receive-last { font-family: var(--mono); }
+.practice-conditions { border-top: 1px solid var(--line); padding-top: 0.8rem; margin-top: 1rem; }
+.practice-conditions summary { cursor: pointer; font-size: 0.875rem; font-weight: 700; }
+.practice-conditions > .field { margin: 0.8rem 0; }
+.practice-conditions:not([open]) { padding-bottom: 0; }
+
+@media (max-width: 52rem) {
+  .receive-workspace { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 26rem) {
+  .navigation { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }

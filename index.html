@@ -25,6 +25,7 @@
       <a href="#playback" aria-current="page">Playback</a>
       <a href="#practice">Practice</a>
       <a href="#keyer">Keyer</a>
+      <a href="#receive">Receive</a>
       <a href="#progress">Progress</a>
       <a href="#settings">Settings</a>
     </nav>
@@ -123,6 +124,21 @@
           </div>
           <p id="practice-countdown" class="practice-countdown" aria-hidden="true" hidden></p>
           <p class="error" id="practice-error" role="status"></p>
+          <details class="practice-conditions">
+            <summary>On-air conditions</summary>
+            <div class="field">
+              <label for="practice-noise">Band noise</label>
+              <select id="practice-noise">
+                <option value="0">Off</option>
+                <option value="1">Light</option>
+                <option value="2">Moderate</option>
+                <option value="3">Heavy</option>
+              </select>
+            </div>
+            <label class="checkbox-label"><input id="practice-qrm" type="checkbox"> Nearby station (QRM)</label>
+            <label class="checkbox-label"><input id="practice-qsb" type="checkbox"> Fading (QSB)</label>
+            <label class="checkbox-label"><input id="practice-pileup" type="checkbox"> Pileup</label>
+          </details>
         </section>
 
         <div class="panel-stack">
@@ -198,6 +214,64 @@
             <button id="keyer-clear" class="secondary" type="button">Clear decoded text</button>
             <p class="hint" id="keyer-last"></p>
           </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="view" id="view-receive" aria-labelledby="receive-title" hidden>
+      <h1 id="receive-title" tabindex="-1">CW receiver</h1>
+      <div class="workspace receive-workspace">
+        <section class="panel" aria-labelledby="receive-input-title">
+          <h2 id="receive-input-title">Audio input</h2>
+          <div class="field">
+            <label for="receive-device">Microphone or radio interface</label>
+            <select id="receive-device"><option value="">Default audio input</option></select>
+          </div>
+          <div class="actions">
+            <button id="receive-start" class="primary" type="button">Start receiver</button>
+            <p id="receive-status" class="status" role="status">Receiver off.</p>
+          </div>
+          <p class="hint">Allow audio input first to see device names. Stop before switching inputs.</p>
+
+          <div class="receive-filters">
+            <div class="setting">
+              <label for="receive-frequency">CW pitch</label>
+              <output id="receive-frequency-value" for="receive-frequency"></output>
+              <input id="receive-frequency" type="range" min="300" max="1200" step="10" value="600">
+            </div>
+            <div class="setting">
+              <label for="receive-bandwidth">Filter bandwidth</label>
+              <output id="receive-bandwidth-value" for="receive-bandwidth"></output>
+              <input id="receive-bandwidth" type="range" min="40" max="350" step="10" value="120">
+            </div>
+            <div class="setting">
+              <label for="receive-threshold">Minimum tone level</label>
+              <output id="receive-threshold-value" for="receive-threshold"></output>
+              <input id="receive-threshold" type="range" min="-65" max="-20" step="1" value="-42">
+            </div>
+            <div class="setting">
+              <label for="receive-wpm">Expected speed</label>
+              <output id="receive-wpm-value" for="receive-wpm"></output>
+              <input id="receive-wpm" type="range" min="5" max="50" step="1" value="20">
+            </div>
+          </div>
+        </section>
+
+        <div class="panel-stack">
+          <section class="panel" aria-labelledby="receive-spectrum-title">
+            <h2 id="receive-spectrum-title">Audio spectrum</h2>
+            <canvas id="receive-spectrum" class="receive-spectrum" width="640" height="175" role="img"
+              aria-label="Incoming audio spectrum, with the receive filter highlighted"></canvas>
+            <p class="hint">Frequency in Hz. Input level <strong id="receive-level">—</strong></p>
+          </section>
+          <section class="panel" aria-labelledby="receive-copy-title">
+            <h2 id="receive-copy-title"><label for="receive-text">Decoded CW</label></h2>
+            <textarea id="receive-text" rows="5" readonly></textarea>
+            <div class="actions">
+              <button id="receive-clear" class="secondary" type="button">Clear decoded text</button>
+              <p id="receive-last" class="hint"></p>
+            </div>
+          </section>
         </div>
       </div>
     </section>
