@@ -287,6 +287,9 @@ button.button-compact { font-size: 0.875rem; padding-inline: 0.75rem; }
 .keyer-status { margin: 0.85rem 0 0; font-weight: 650; }
 .calibration-actions { padding-top: 1rem; border-top: 1px solid var(--line); }
 #keyer-last { font-family: var(--mono); }
+.keyer-recording { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+.keyer-recording h2 { margin-bottom: 0.65rem; }
+.keyer-recording .actions { margin-top: 0; }
 
 @media (max-width: 52rem) {
   .workspace, .keyer-workspace { grid-template-columns: minmax(0, 1fr); }

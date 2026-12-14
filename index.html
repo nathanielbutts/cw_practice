@@ -205,6 +205,16 @@
           <div class="actions calibration-actions">
             <button id="keyer-calibrate" class="secondary" type="button">Calibrate straight key</button>
           </div>
+          <section id="keyer-recording" class="keyer-recording" aria-labelledby="keyer-recording-title">
+            <h2 id="keyer-recording-title">Record sidetone</h2>
+            <div class="actions">
+              <button id="keyer-record" type="button">Start recording</button>
+              <button id="keyer-record-stop" type="button" disabled>Stop recording</button>
+              <button id="keyer-record-download" type="button" disabled>Download WAV</button>
+            </div>
+            <p class="hint">Start recording to enable keying. Stopping keying ends the take.</p>
+            <p id="keyer-record-status" class="status" role="status"></p>
+          </section>
         </div>
 
         <div class="panel decoded-panel">

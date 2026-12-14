@@ -168,6 +168,7 @@ export class Sidetone {
   #context;
   #oscillator;
   #gate;
+  #recordingModule;
 
   async unlock() {
     const AudioContext = globalThis.AudioContext || globalThis.webkitAudioContext;
@@ -194,6 +195,35 @@ export class Sidetone {
     if (duration !== undefined) gain.setTargetAtTime(0, at + duration, 0.001);
   }
 
+  async recordingTap() {
+    const context = this.#context;
+    const gate = this.#gate;
+    if (!context.audioWorklet) throw new Error('Sidetone recording requires Web Audio worklets over HTTPS or localhost.');
+    this.#recordingModule ??= context.audioWorklet.addModule(new URL('../keyer-recording-worklet.js', import.meta.url))
+      .catch(error => {
+        this.#recordingModule = undefined;
+        throw error;
+      });
+    await this.#recordingModule;
+    if (gate !== this.#gate) return undefined;
+    const node = new AudioWorkletNode(context, 'cw-keyer-recording', {
+      channelCount: 1, channelCountMode: 'explicit', outputChannelCount: [1],
+    });
+    gate.connect(node).connect(context.destination);
+    return {
+      node,
+      sampleRate: context.sampleRate,
+      disconnect() {
+        node.port.close();
+        node.disconnect();
+        // The oscillator's ended handler can have disconnected the entire gate.
+        try { gate.disconnect(node); } catch (error) {
+          if (error.name !== 'InvalidAccessError') throw error;
+        }
+      },
+    };
+  }
+
   silence() {
     if (!this.#gate) return;
     const at = this.#context.currentTime;
@@ -210,8 +240,10 @@ export class Sidetone {
       oscillator.disconnect();
       gate.disconnect();
     }, { once: true });
-    oscillator.stop(this.#context.currentTime + envelopeSeconds);
+    const endTime = this.#context.currentTime + envelopeSeconds;
+    oscillator.stop(endTime);
     this.#oscillator = undefined;
     this.#gate = undefined;
+    return endTime;
   }
 }

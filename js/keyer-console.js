@@ -1,6 +1,7 @@
 import { Sidetone } from './core/audio.js';
 import { LiveDecoder } from './core/decoder.js';
 import { PaddleKeyer, calibrateWpm, classifyClosure } from './core/keyer.js';
+import { mountKeyerRecording } from './keyer-recording.js';
 
 const paddleKeys = new Map([['KeyZ', '.'], ['KeyX', '-']]);
 const sampleCount = 5;
@@ -41,6 +42,17 @@ export function mountKeyer({ initialMode, getSignal, onEnable, onCalibrated, onM
   let pending = false;
   let active = false;
   let request = 0;
+  const recorder = mountKeyerRecording(sidetone, {
+    startKeying: async () => {
+      if (!active) {
+        await arm(false, true);
+        return;
+      }
+      capture.focus({ preventScroll: true });
+      try { await recorder.attach(); } catch (error) { recorder.fail(error.message); }
+    },
+    stopKeying: () => disarm(),
+  });
 
   const decoder = new LiveDecoder({
     onCharacter(character, symbols, wordBreak) {
@@ -88,14 +100,14 @@ export function mountKeyer({ initialMode, getSignal, onEnable, onCalibrated, onM
     held.clear();
     paddles.reset();
     decoder.reset();
-    sidetone.stop();
+    recorder.finish(sidetone.stop());
     capture.textContent = 'Enable keying';
     capture.setAttribute('aria-pressed', 'false');
     status.textContent = message;
     updatePads();
   }
 
-  async function arm(calibrating = false) {
+  async function arm(calibrating = false, recording = false) {
     const attempt = ++request;
     pending = true;
     onEnable();
@@ -108,6 +120,8 @@ export function mountKeyer({ initialMode, getSignal, onEnable, onCalibrated, onM
       decoder.configure(dit);
       paddles.configure(mode.value, dit);
       sidetone.start();
+      if (recording) await recorder.attach();
+      if (attempt !== request) return;
       active = true;
       pending = false;
       samples = calibrating ? [] : undefined;
@@ -116,7 +130,10 @@ export function mountKeyer({ initialMode, getSignal, onEnable, onCalibrated, onM
       status.textContent = calibrating ? `Send ${sampleCount} comfortable dits (0/${sampleCount}).` : `Keying at ${characterWpm} WPM.`;
       updatePads();
     } catch (error) {
-      if (attempt === request) disarm(error.message);
+      if (attempt === request) {
+        if (recording) recorder.fail(error.message);
+        disarm(error.message);
+      }
     }
   }
 

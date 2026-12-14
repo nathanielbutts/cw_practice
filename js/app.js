@@ -212,6 +212,7 @@ const stopKeying = mountKeyer({
 const keyerHome = document.getElementById('view-keyer');
 const practiceKeyer = document.getElementById('practice-keyer');
 const keyerWorkspace = document.getElementById('keyer-workspace');
+const keyerRecording = document.getElementById('keyer-recording');
 const decoded = document.getElementById('keyer-text');
 const lastDecoded = document.getElementById('keyer-last');
 const drafts = new Map();
@@ -226,6 +227,7 @@ function placeKeyer() {
     [decoded.value, lastDecoded.textContent] = drafts.get(host) ?? ['', ''];
   }
   practiceKeyer.hidden = host !== practiceKeyer;
+  keyerRecording.hidden = host !== keyerHome;
 }
 
 const progress = mountProgress();

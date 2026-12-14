@@ -56,3 +56,9 @@ History lives in the current browser. Export it as JSON or import a backup to me
 - Open **Receive** over HTTPS or localhost. Click **Start receiver** and allow audio input. For a USB-connected radio such as the X6100, stop the receiver, select the radio's USB audio input, then start again. The browser processes audio locally and leaves your radio in receive.
 - Match **CW pitch** to the signal in the spectrum and set **Expected speed** close to the sender's WPM. The shaded region shows the receive filter. Narrow **Filter bandwidth** to reject a neighboring signal, or widen it if the tone drifts. If random characters appear between transmissions, raise **Minimum tone level**. Lower it if clean but faint tones are missed. Input level is reported in dBFS.
 - Open **On-air conditions** in Practice to mix in band noise, nearby CW (QRM), amplitude fading (QSB), or two overlapping calls (pileup). Settings apply to the next listening prompt or replay. The target remains the signal at the pitch set in Signal settings.
+
+## Record your sending
+
+In **Keyer**, select a key style and click **Start recording**. Send with the keyboard, touch pads, or XIAO. Choose **Stop recording** or press Escape to finish the take, then select **Download WAV**. The file captures the generated sidetone directly as 32-bit float PCM, including the pitch, volume, and spacing you heard. Microphone, radio input, and decoded text are separate from the recording.
+
+The latest successful take stays available in the Keyer until you reload the page or record another take. Download it before leaving if you want to copy it by ear later. Use the GitHub Pages site over HTTPS or a local server at localhost.
