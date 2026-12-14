@@ -1,4 +1,4 @@
-import { defaultAudio, MorsePlayer } from './core/audio.js';
+import { defaultAudio, MorsePlayer, useMediaAudio } from './core/audio.js';
 import { decodeMorse, encodeMorse } from './core/morse.js';
 import { buildTimeline, defaultTiming, getTiming } from './core/timing.js';
 import { mountNavigation, mountTheme } from './interface.js';
@@ -122,6 +122,7 @@ function finishAudio(message, completedAt = null) {
   const previous = audio;
   audio = undefined;
   clearTimeout(previous?.timer);
+  previous?.restoreSession?.();
   previous?.update(message, false, false, completedAt);
   refreshControls();
 }
@@ -149,7 +150,7 @@ async function playAudio(morseCode, owner, update, delaySeconds = 0, conditions)
   stopAudio();
   stopKeying();
   const attempt = ++request;
-  audio = { view: owner, update };
+  audio = { view: owner, update, restoreSession: useMediaAudio() };
   const countdown = delaySeconds > 0;
   update(countdown ? `Starting in ${delaySeconds}…` : 'Starting audio…', true, countdown);
   refreshControls();
@@ -197,7 +198,10 @@ refreshConversion(text, morse, encodeMorse);
 const stopKeying = mountKeyer({
   initialMode: keyStyle,
   getSignal: () => ({ ...settings, volume: settings.volume / 100 }),
-  onEnable: () => stopAudio(),
+  onEnable: () => {
+    stopAudio();
+    return useMediaAudio();
+  },
   onCalibrated: wpm => {
     sliderSettings[0].input.valueAsNumber = wpm;
     refreshSettings();

@@ -6,6 +6,20 @@ const envelopeSeconds = 0.004;
 const scheduleAheadSeconds = 0.05;
 const volumeTimeConstant = 0.01;
 
+export function useMediaAudio() {
+  const session = globalThis.navigator?.audioSession;
+  if (!session) return undefined;
+  const previous = session.type;
+  try {
+    session.type = 'playback';
+  } catch {
+    return undefined;
+  }
+  return () => {
+    if (session.type === 'playback') session.type = previous;
+  };
+}
+
 function validateVolume(volume) {
   if (!Number.isFinite(volume) || volume < 0 || volume > 1) {
     throw new RangeError('Volume must be between zero and one.');

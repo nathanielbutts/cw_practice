@@ -40,6 +40,7 @@ export function mountKeyer({ initialMode, getSignal, onEnable, onCalibrated, onM
   let straightStart;
   let samples;
   let pending = false;
+  let restoreSession;
   let active = false;
   let request = 0;
   const recorder = mountKeyerRecording(sidetone, {
@@ -103,6 +104,8 @@ export function mountKeyer({ initialMode, getSignal, onEnable, onCalibrated, onM
     recorder.finish(sidetone.stop());
     capture.textContent = 'Enable keying';
     capture.setAttribute('aria-pressed', 'false');
+    restoreSession?.();
+    restoreSession = undefined;
     status.textContent = message;
     updatePads();
   }
@@ -110,7 +113,7 @@ export function mountKeyer({ initialMode, getSignal, onEnable, onCalibrated, onM
   async function arm(calibrating = false, recording = false) {
     const attempt = ++request;
     pending = true;
-    onEnable();
+    restoreSession ??= onEnable();
     capture.focus({ preventScroll: true });
     try {
       await sidetone.unlock();
