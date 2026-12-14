@@ -28,6 +28,7 @@ export function mountKeyer({ initialMode, getSignal, onEnable, onCalibrated, onM
   const status = document.getElementById('keyer-status');
   const output = document.getElementById('keyer-text');
   const last = document.getElementById('keyer-last');
+  const padGroup = document.querySelector('.key-pads');
   const pads = [
     ['straight', document.getElementById('pad-straight')],
     ['.', document.getElementById('pad-dit')],
@@ -213,17 +214,21 @@ export function mountKeyer({ initialMode, getSignal, onEnable, onCalibrated, onM
       if (!active || event.button !== 0) return;
       event.preventDefault();
       pad.setPointerCapture(event.pointerId);
+      capture.focus({ preventScroll: true });
       pressInput(event.pointerId, element, eventTime(event));
     });
     pad.addEventListener('pointerup', event => releaseInput(event.pointerId, eventTime(event)));
-    const cancelPointer = event => {
-      if (held.has(event.pointerId)) disarm();
-    };
-    pad.addEventListener('pointercancel', cancelPointer);
-    pad.addEventListener('lostpointercapture', cancelPointer);
-    pad.addEventListener('contextmenu', event => {
-      if (active) event.preventDefault();
-    });
+    function cancelPointer(event) {
+      if (!held.has(event.pointerId)) return;
+      if (recorder.isRecording()) releaseInput(event.pointerId, eventTime(event));
+      else disarm();
+    }
+    for (const name of ['pointercancel', 'lostpointercapture']) {
+      pad.addEventListener(name, cancelPointer);
+    }
+  }
+  for (const name of ['selectstart', 'contextmenu']) {
+    padGroup.addEventListener(name, event => event.preventDefault());
   }
 
   mode.addEventListener('change', () => {
@@ -237,7 +242,19 @@ export function mountKeyer({ initialMode, getSignal, onEnable, onCalibrated, onM
   });
   capture.addEventListener('keydown', event => handleKey(event, true));
   capture.addEventListener('keyup', event => handleKey(event, false));
-  capture.addEventListener('blur', () => disarm());
+  capture.addEventListener('blur', event => {
+    // A touch on iOS can blur the capture button without moving focus to a pad.
+    // Release any held keyboard keys, but let the touch and the recording continue.
+    const touchingPad = padGroup.contains(event.relatedTarget) || [...held.keys()].some(id => typeof id === 'number');
+    if (!touchingPad && !recorder.isRecording()) {
+      disarm();
+      return;
+    }
+    const at = eventTime(event);
+    for (const id of held.keys()) {
+      if (typeof id === 'string') releaseInput(id, at);
+    }
+  });
   window.addEventListener('blur', () => disarm());
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) disarm();

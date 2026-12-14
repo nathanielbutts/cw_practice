@@ -83,9 +83,11 @@ export function mountKeyerRecording(sidetone, { startKeying, stopKeying }) {
     render('Preparing recorder…');
     void startKeying();
   });
-  stop.addEventListener('pointerdown', event => {
-    if (event.button === 0) event.preventDefault();
-  });
+  for (const button of [start, stop]) {
+    button.addEventListener('pointerdown', event => {
+      if (event.button === 0) event.preventDefault();
+    });
+  }
   stop.addEventListener('click', () => stopKeying());
   download.addEventListener('click', () => {
     if (!saved) return;
@@ -99,6 +101,7 @@ export function mountKeyerRecording(sidetone, { startKeying, stopKeying }) {
 
   return {
     attach, finish,
+    isRecording: () => Boolean(take && !take.stopping),
     fail(message) {
       if (take) release(take);
       render(message);
