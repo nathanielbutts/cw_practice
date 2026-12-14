@@ -2,6 +2,7 @@ import { defaultAudio, MorsePlayer, useMediaAudio } from './core/audio.js';
 import { decodeMorse, encodeMorse } from './core/morse.js';
 import { buildTimeline, defaultTiming, getTiming } from './core/timing.js';
 import { mountNavigation, mountTheme } from './interface.js';
+import { mountInstall } from './install.js';
 import { mountKeyer } from './keyer-console.js';
 import { mountPractice } from './practice-console.js';
 import { mountProgress } from './progress-view.js';
@@ -279,3 +280,5 @@ mountNavigation(name => {
   if (view === 'receive') receiver.show();
   refreshControls();
 });
+
+mountInstall();

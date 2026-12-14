@@ -4,7 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#f6f3ed">
   <title>CW Trainer</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/png" href="./icons/icon-192.png">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
   <link rel="stylesheet" href="./css/themes.css">
   <link rel="stylesheet" href="./css/main.css">
   <script type="module" src="./js/app.js"></script>
@@ -16,7 +20,10 @@
         <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
         CW Trainer
       </a>
-      <button id="stop-global" class="button-compact" type="button" hidden>Stop playback</button>
+      <div class="header-actions">
+        <button id="stop-global" class="button-compact" type="button" hidden>Stop playback</button>
+        <button id="update-app" class="button-compact" type="button" hidden>Reload to update</button>
+      </div>
     </div>
   </header>
 
@@ -392,6 +399,13 @@
               <div><dt>Character gap</dt><dd><span id="characterGap"></span> ms</dd></div>
               <div><dt>Word gap</dt><dd><span id="wordGap"></span> ms</dd></div>
             </dl>
+          </section>
+          <section class="panel" aria-labelledby="install-title">
+            <h2 id="install-title">Install and offline use</h2>
+            <p id="offline-status" class="status" role="status">Preparing offline files…</p>
+            <button id="install-app" class="secondary" type="button" hidden>Install CW Trainer</button>
+            <p class="hint">On iPhone, open CW Trainer in Safari and choose Share → Add to Home Screen. If offered, turn on Open as Web App. On desktop and Android, use your browser’s install menu.</p>
+            <p class="hint">Open the installed app once while online. When it says Offline ready, you can use Playback, Practice, and Keyer without a connection.</p>
           </section>
         </div>
       </div>

@@ -62,3 +62,18 @@ History lives in the current browser. Export it as JSON or import a backup to me
 In **Keyer**, select a key style and click **Start recording**. Send with the keyboard, touch pads, or XIAO. Choose **Stop recording** or press Escape to finish the take, then select **Download WAV**. The file captures the generated sidetone directly as 32-bit float PCM, including the pitch, volume, and spacing you heard. Microphone, radio input, and decoded text are separate from the recording.
 
 The latest successful take stays available in the Keyer until you reload the page or record another take. Download it before leaving if you want to copy it by ear later. Use the GitHub Pages site over HTTPS or a local server at localhost.
+
+## Phase 7 install and offline use
+
+1. Open [CW Trainer on GitHub Pages](https://nathanielbutts.github.io/cw_practice/) while online.
+2. On iPhone, open the site in Safari and use **Share → Add to Home Screen**. Turn on **Open as Web App** if offered. [Apple’s installation steps](https://support.apple.com/guide/iphone/iphea86e5236/ios)
+3. On a supported desktop or Android browser, choose **Install CW Trainer** in Settings if offered, or use the browser’s install menu.
+4. Open the installed app online once and wait for **Settings → Install and offline use → Offline ready**. Then disconnect, reopen it, and start a Practice round. Playback, practice, keying, and sidetone WAV recording use the cached app. Progress and preferences remain local to the browser or installed app.
+
+The app shows **Reload to update** after a new version is cached. Finish your round and download any recording you want to keep before reloading.
+
+### Publishing an update
+
+The static files work with GitHub Pages serving the repository root. Apply the release patch and push the branch configured as the Pages source. Check the Pages deployment after the push. [GitHub Pages publishing settings](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
+
+Whenever a release changes a cached file, bump the version in `sw.js`. Add new app files to the shell list before publishing. The completed shell replaces the old cache only once the new worker activates. Verify a normal online launch, then reload offline from the `/cw_practice/` project path.
