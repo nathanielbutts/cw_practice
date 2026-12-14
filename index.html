@@ -28,6 +28,7 @@
       <a href="#receive">Receive</a>
       <a href="#progress">Progress</a>
       <a href="#settings">Settings</a>
+      <a href="#usb-keyer">USB setup</a>
     </nav>
 
     <section class="view" id="view-playback" aria-labelledby="playback-title">
@@ -202,6 +203,7 @@
           </div>
           <p class="status keyer-status" id="keyer-status" role="status"></p>
           <p class="hint" id="keyer-hint"></p>
+          <p class="hint"><a href="#usb-keyer">USB keyer setup</a></p>
           <div class="actions calibration-actions">
             <button id="keyer-calibrate" class="secondary" type="button">Calibrate straight key</button>
           </div>
@@ -394,6 +396,67 @@
         </div>
       </div>
     </section>
+    <section class="view" id="view-usb-keyer" aria-labelledby="usb-keyer-title" hidden>
+      <h1 id="usb-keyer-title" tabindex="-1">USB keyer setup</h1>
+      <div class="workspace">
+        <div class="panel-stack">
+          <section class="panel keyer-guide" aria-labelledby="usb-connect-title">
+            <h2 id="usb-connect-title">Connect and send</h2>
+            <p>CW Trainer reads a USB keyer as a keyboard. Use an adapter that sends both a key press and a key release.</p>
+            <ol>
+              <li>Connect the adapter with a USB data cable. On a phone or tablet, use a USB host adapter if needed.</li>
+              <li>Open <a href="#keyer">Keyer</a> and choose <strong>Straight key</strong>, <strong>Single paddle</strong>, <strong>Iambic A</strong>, or <strong>Iambic B</strong> to match your setup.</li>
+              <li>Choose <strong>Enable keying</strong> and keep that control focused while you send. Try a dit and a dah. Listen for the sidetone and watch <strong>Decoded sending</strong>.</li>
+            </ol>
+            <div class="keyer-guide-table">
+              <table aria-label="USB keyboard mappings">
+                <thead><tr><th scope="col">Input</th><th scope="col">USB keyboard mapping</th></tr></thead>
+                <tbody>
+                  <tr><td>Straight key</td><td><kbd>Space</kbd></td></tr>
+                  <tr><td>Dit paddle</td><td><kbd>Z</kbd></td></tr>
+                  <tr><td>Dah paddle</td><td><kbd>X</kbd></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="panel keyer-guide" aria-labelledby="usb-xiao-title">
+            <h2 id="usb-xiao-title">Seeed XIAO RP2040 setup</h2>
+            <ol>
+              <li>If the board needs CircuitPython, download the <a href="https://circuitpython.org/board/seeeduino_xiao_rp2040/">XIAO RP2040 UF2</a>. Hold <strong>BOOT</strong> while plugging in the board, then copy the UF2 to the bootloader drive. Wait for <code>CIRCUITPY</code> to appear.</li>
+              <li>Copy the <code>adafruit_hid</code> folder from the <a href="https://circuitpython.org/libraries">library bundle for your CircuitPython major version</a> into <code>CIRCUITPY/lib/</code>.</li>
+              <li>Back up your existing <code>code.py</code>. Download the <a href="./firmware/xiao-browser/code.py" download="code.py">browser version of code.py</a> and copy it to the root of <code>CIRCUITPY</code>.</li>
+              <li>Wire passive contacts using the board's printed pin labels. For a TRS paddle jack, connect tip to <code>D6</code> (dit), ring to <code>D7</code> (dah), and sleeve to <code>GND</code>. Connect a straight key between <code>D6</code> and <code>GND</code>.</li>
+              <li>The board starts in straight-key mode with a red LED. Use a momentary button between <code>D8</code> and <code>GND</code> to switch to paddle mode with a green LED. Match the key style in CW Trainer.</li>
+            </ol>
+            <p class="hint">Use dry switch contacts on these inputs. See the <a href="https://wiki.seeedstudio.com/XIAO-RP2040-with-MicroPython/#xiao-rp2040-series-pins">Seeed pin reference</a> for board labels.</p>
+          </section>
+        </div>
+
+        <div class="panel-stack">
+          <section class="panel keyer-guide" aria-labelledby="usb-settings-title">
+            <h2 id="usb-settings-title">Starting settings</h2>
+            <dl class="measurements">
+              <div><dt>Character speed</dt><dd>12–15 WPM</dd></div>
+              <div><dt>Tone frequency</dt><dd>600 Hz</dd></div>
+              <div><dt>Volume</dt><dd>70%</dd></div>
+            </dl>
+            <p>Set these under <a href="#settings">Settings → Signal</a>. Character speed controls paddle timing and tells the straight-key decoder what speed to expect. For a straight key, choose <strong>Calibrate straight key</strong> and send five comfortable dits.</p>
+          </section>
+          <section class="panel keyer-guide" aria-labelledby="usb-check-title">
+            <h2 id="usb-check-title">If the keyer stays quiet</h2>
+            <ul>
+              <li>Try the same contacts in a text editor. They should type a space or the letters Z and X. If nothing appears, check the USB data connection and the adapter firmware.</li>
+              <li>If the keyer opens browser tools or sends function keys, install the browser firmware or remap your adapter to the keys above.</li>
+              <li>If the pad reacts but you hear nothing, check both <strong>Signal volume</strong> and your device's media volume.</li>
+            </ul>
+          </section>
+        </div>
+      </div>
+    </section>
   </main>
+  <footer class="site-footer">
+    <p>Built using AI assistance</p>
+  </footer>
 </body>
 </html>

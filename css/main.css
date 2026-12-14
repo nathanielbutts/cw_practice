@@ -7,7 +7,7 @@
 
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-body { margin: 0; }
+body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; }
 a { color: inherit; }
 
 .site-header {
@@ -55,7 +55,16 @@ a { color: inherit; }
 .brand-mark i:nth-child(2) { height: 1.03rem; }
 .brand-mark i:nth-child(3) { height: 0.83rem; }
 
-main { padding-bottom: 3rem; }
+main { flex: 1; padding-bottom: 3rem; }
+
+.site-footer {
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.875rem;
+  text-align: center;
+  padding: 1rem;
+}
+.site-footer p { margin: 0; }
 
 .navigation {
   display: flex;
@@ -384,7 +393,7 @@ button.button-compact { font-size: 0.875rem; padding-inline: 0.75rem; }
 #progress-data-status { margin-bottom: 0; }
 
 @media (max-width: 35rem) {
-  .navigation { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0; }
+  .navigation { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; }
   .navigation a { font-size: 0.81rem; padding-inline: 0; }
   .progress-metrics { grid-template-columns: minmax(0, 1fr); gap: 0.5rem; }
   .progress-table td:has(time) { white-space: normal; }
@@ -410,6 +419,12 @@ button.button-compact { font-size: 0.875rem; padding-inline: 0.75rem; }
 @media (max-width: 52rem) {
   .receive-workspace { grid-template-columns: minmax(0, 1fr); }
 }
-@media (max-width: 26rem) {
-  .navigation { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-}
+.keyer-guide { font-size: 0.9375rem; line-height: 1.55; }
+.keyer-guide p { margin: 0.75rem 0 0; }
+.keyer-guide ol, .keyer-guide ul { margin: 0.75rem 0 0; padding-inline-start: 1.35rem; }
+.keyer-guide li + li { margin-top: 0.5rem; }
+.keyer-guide a { color: var(--accent); }
+.keyer-guide-table { margin-top: 1rem; overflow-x: auto; }
+.keyer-guide-table table { width: 100%; border-collapse: collapse; text-align: left; }
+.keyer-guide-table th, .keyer-guide-table td { border-top: 1px solid var(--line); padding: 0.55rem 0.5rem 0.55rem 0; }
+.keyer-guide kbd { font: 650 0.85rem var(--mono); color: var(--accent); }
