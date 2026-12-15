@@ -1,5 +1,5 @@
 // Bump this version when shipping changes to anything in the offline shell.
-const version = 'v3';
+const version = 'v4';
 const scope = new URL(self.registration.scope);
 const cachePrefix = `cw-trainer:${scope.href}:`;
 const cacheName = cachePrefix + version;

@@ -21,10 +21,10 @@ export function mountPractice({
 }) {
   const mode = control('mode');
   const lesson = control('lesson');
-  const sendKoch = control('send-koch');
   const kochFormat = control('koch-format');
   const kochHint = control('koch-format-hint');
   const alphabet = control('alphabet');
+  const kochAlphabet = alphabet.querySelector('option[value="koch"]');
   const adaptive = control('adaptive');
   const noise = control('noise');
   const conditions = ['qrm', 'qsb', 'pileup'].map(name => [name, control(name)]);
@@ -54,7 +54,7 @@ export function mountPractice({
   }
 
   const stored = getPreferences();
-  for (const field of [mode, lesson, kochFormat, alphabet]) {
+  for (const field of [mode, lesson, kochFormat]) {
     const value = stored[field.id];
     if ([...field.options].some(option => option.value === value)) field.value = value;
   }
@@ -65,7 +65,8 @@ export function mountPractice({
     }
   }
   if (typeof stored[operator.id] === 'string') operator.value = stored[operator.id];
-  sendKoch.checked = stored[sendKoch.id] === true;
+  let sendKoch = stored['practice-send-koch'] === true;
+  let regularAlphabet = ['mixed', 'letters', 'digits'].includes(stored[alphabet.id]) ? stored[alphabet.id] : 'mixed';
   adaptive.checked = stored[adaptive.id] === true;
   noise.value = ['0', '1', '2', '3'].includes(stored[noise.id]) ? stored[noise.id] : '0';
   for (const [, field] of conditions) field.checked = stored[field.id] === true;
@@ -74,9 +75,9 @@ export function mountPractice({
     savePreferences({
       [mode.id]: mode.value,
       [lesson.id]: lesson.value,
-      [sendKoch.id]: sendKoch.checked,
+      'practice-send-koch': sendKoch,
       [kochFormat.id]: kochFormat.value,
-      [alphabet.id]: alphabet.value,
+      [alphabet.id]: regularAlphabet,
       [adaptive.id]: adaptive.checked,
       [noise.id]: noise.value,
       ...Object.fromEntries(conditions.map(([, field]) => [field.id, field.checked])),
@@ -87,7 +88,7 @@ export function mountPractice({
   }
 
   function usesKochLesson() {
-    return mode.value === 'koch' || (mode.value === 'send' && sendKoch.checked);
+    return mode.value === 'koch' || (mode.value === 'send' && sendKoch);
   }
 
   function guidedFormat() {
@@ -99,7 +100,9 @@ export function mountPractice({
     const exercise = mode.value;
     const koch = usesKochLesson();
     const guided = guidedFormat();
-    control('send-koch-field').hidden = exercise !== 'send';
+    kochAlphabet.hidden = exercise !== 'send';
+    kochAlphabet.disabled = exercise !== 'send';
+    alphabet.value = exercise === 'send' && sendKoch ? 'koch' : regularAlphabet;
     control('lesson-field').hidden = !koch;
     control('koch-format-field').hidden = !koch;
     kochHint.hidden = !guided;
@@ -107,7 +110,7 @@ export function mountPractice({
       ? session ? `Continuous ${exercise === 'send' ? 'shows' : 'plays'} one group of ${guided.size} characters at a time.`
         : `This lesson uses ${guided.count} groups of ${guided.size} characters.`
       : '';
-    control('alphabet-field').hidden = koch || !['recognize', 'groups', 'send'].includes(exercise);
+    control('alphabet-field').hidden = !['recognize', 'groups', 'send'].includes(exercise);
     control('adaptive-field').hidden = exercise !== 'recognize';
     control('count-field').hidden = Boolean(session || guided) || !['koch', 'groups', 'words', 'callsigns', 'send'].includes(exercise);
     control('size-field').hidden = Boolean(guided) || !['koch', 'groups', 'send'].includes(exercise);
@@ -226,9 +229,9 @@ export function mountPractice({
       (checkCount && !count.reportValidity());
     if (invalid) return;
     const options = {
-      lesson: Number(lesson.value), alphabet: alphabet.value, count: continuous ? 1 : (guided?.count ?? count.valueAsNumber),
+      lesson: Number(lesson.value), alphabet: regularAlphabet, count: continuous ? 1 : (guided?.count ?? count.valueAsNumber),
       size: guided?.size ?? size.valueAsNumber, custom: custom.value,
-      kochLesson: mode.value === 'send' && sendKoch.checked ? Number(lesson.value) : undefined,
+      kochLesson: mode.value === 'send' && sendKoch ? Number(lesson.value) : undefined,
     };
     try {
       const exercise = mode.value;
@@ -338,7 +341,11 @@ export function mountPractice({
     }
   }
 
-  for (const field of [mode, lesson, sendKoch, kochFormat, alphabet, adaptive]) field.addEventListener('change', () => {
+  for (const field of [mode, lesson, kochFormat, alphabet, adaptive]) field.addEventListener('change', () => {
+    if (field === alphabet) {
+      if (mode.value === 'send') sendKoch = alphabet.value === 'koch';
+      if (alphabet.value !== 'koch') regularAlphabet = alphabet.value;
+    }
     save();
     reset();
   });

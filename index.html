@@ -93,8 +93,14 @@
               <option value="custom">Custom text</option>
             </select>
           </div>
-          <div class="field" id="practice-send-koch-field" hidden>
-            <label class="checkbox-label"><input id="practice-send-koch" type="checkbox"> Use Koch lesson characters</label>
+          <div class="field" id="practice-alphabet-field" hidden>
+            <label for="practice-alphabet">Character set</label>
+            <select id="practice-alphabet">
+              <option value="mixed">Letters and numbers</option>
+              <option value="letters">Letters</option>
+              <option value="digits">Numbers</option>
+              <option value="koch" hidden disabled>Koch lesson</option>
+            </select>
           </div>
           <div class="field" id="practice-lesson-field">
             <label for="practice-lesson">Lesson</label>
@@ -108,14 +114,6 @@
               <option value="lesson">By lesson level</option>
             </select>
             <p class="hint" id="practice-koch-format-hint" hidden></p>
-          </div>
-          <div class="field" id="practice-alphabet-field" hidden>
-            <label for="practice-alphabet">Character set</label>
-            <select id="practice-alphabet">
-              <option value="mixed">Letters and numbers</option>
-              <option value="letters">Letters</option>
-              <option value="digits">Numbers</option>
-            </select>
           </div>
           <div class="field adaptive-field" id="practice-adaptive-field" hidden>
             <label class="checkbox-label"><input id="practice-adaptive" type="checkbox"> Adaptive practice</label>
