@@ -40,6 +40,7 @@ Select **Enable keying** to activate the on-screen pads alongside the keyboard a
 - **Simulated QSO** alternates three incoming transmissions with guided replies. Send replies using the keyer or enter them in the reply field. The simulation generates a station and exchange locally.
 - **Sending practice** displays a target for the same keyboard, touch, or XIAO keyer used in the Keyer view. Use the round's check button to compare the decoded sending with the target.
 - In Sending practice, set **Character set** to **Koch lesson**, then pick a lesson to generate targets from its characters. Use **By lesson level** for suggested group sizes or **Manual** to choose your own.
+- **Head copy** plays one short group and unlocks the answer box after the last tone. Start with two characters per prompt and increase the length when you can hold the whole group. Choose **Koch lesson** under **Character set** to use a specific lesson, or **Continuous** to practice another group after each answer.
 
 Practice audio uses Signal settings. Scoring ignores whitespace and case and counts missing, extra, and substituted characters. The browser saves exercise preferences. Round results are shown on screen.
 

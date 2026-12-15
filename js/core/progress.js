@@ -1,6 +1,7 @@
 export const practiceModes = {
   koch: 'Koch lessons',
   recognize: 'Character recognition',
+  head: 'Head copy',
   groups: 'Random groups',
   words: 'Words',
   callsigns: 'Callsigns',

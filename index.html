@@ -85,6 +85,7 @@
             <select id="practice-mode">
               <option value="koch">Koch lessons</option>
               <option value="recognize">Character recognition</option>
+              <option value="head">Head copy</option>
               <option value="groups">Random groups</option>
               <option value="words">Words</option>
               <option value="callsigns">Callsigns</option>
@@ -126,6 +127,10 @@
           <div class="field" id="practice-size-field">
             <label for="practice-size">Characters per group</label>
             <input id="practice-size" type="number" min="1" max="8" value="5" required>
+          </div>
+          <div class="field" id="practice-head-size-field" hidden>
+            <label for="practice-head-size">Characters per prompt</label>
+            <input id="practice-head-size" type="number" min="1" max="8" value="2" required>
           </div>
           <div class="field" id="practice-operator-field" hidden>
             <label for="practice-operator">Your callsign</label>

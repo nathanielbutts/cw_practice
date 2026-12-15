@@ -43,6 +43,11 @@ test('listening and sending prompts respect their selected formats', () => {
   assert.throws(() => receivePrompt('custom', { custom: 'CQ ✨' }), SyntaxError);
 });
 
+test('head copy sends one group from the selected character set or Koch lesson', () => {
+  assert.equal(receivePrompt('head', { alphabet: 'digits', count: 5, size: 2 }, random), '99');
+  assert.match(receivePrompt('head', { alphabet: 'digits', kochLesson: 3, count: 5, size: 4 }, random), /^[KMRS]{4}$/u);
+});
+
 test('QSO turns use a consistent simulated station, report, and operator', () => {
   const exchange = qsoExchange(' kq4tiv/p ', random);
   assert.equal(exchange.length, 3);

@@ -50,10 +50,11 @@ function callsign(random) {
   return prefix + take(digits, random) + groups(letters, 1, suffix, random);
 }
 
-export function receivePrompt(mode, { lesson, alphabet, count, size, custom, recognitionWeights }, random = Math.random) {
+export function receivePrompt(mode, { lesson, alphabet, count, size, custom, recognitionWeights, kochLesson }, random = Math.random) {
   const characters = alphabets[alphabet];
   switch (mode) {
     case 'koch': return groups(lessonCharacters(lesson), count, size, random);
+    case 'head': return groups(kochLesson === undefined ? characters : lessonCharacters(kochLesson), 1, size, random);
     case 'recognize': {
       if (!recognitionWeights) return take(characters, random);
       const weights = [...characters].map(character => recognitionWeights.get(character) ?? 1);
