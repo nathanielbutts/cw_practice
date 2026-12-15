@@ -1,5 +1,5 @@
 import {
-  analyzeCopy, kochOrder, kochPass, lessonCharacters, qsoExchange, receivePrompt, sendingPrompt,
+  analyzeCopy, kochOrder, kochPass, kochRoundFormat, lessonCharacters, qsoExchange, receivePrompt, sendingPrompt,
 } from './core/practice.js';
 
 const descriptions = {
@@ -21,6 +21,8 @@ export function mountPractice({
 }) {
   const mode = control('mode');
   const lesson = control('lesson');
+  const kochFormat = control('koch-format');
+  const kochHint = control('koch-format-hint');
   const alphabet = control('alphabet');
   const adaptive = control('adaptive');
   const noise = control('noise');
@@ -51,7 +53,7 @@ export function mountPractice({
   }
 
   const stored = getPreferences();
-  for (const field of [mode, lesson, alphabet]) {
+  for (const field of [mode, lesson, kochFormat, alphabet]) {
     const value = stored[field.id];
     if ([...field.options].some(option => option.value === value)) field.value = value;
   }
@@ -70,6 +72,7 @@ export function mountPractice({
     savePreferences({
       [mode.id]: mode.value,
       [lesson.id]: lesson.value,
+      [kochFormat.id]: kochFormat.value,
       [alphabet.id]: alphabet.value,
       [adaptive.id]: adaptive.checked,
       [noise.id]: noise.value,
@@ -80,13 +83,25 @@ export function mountPractice({
     });
   }
 
+  function guidedFormat() {
+    if (mode.value === 'koch' && kochFormat.value === 'lesson') return kochRoundFormat(Number(lesson.value));
+    return null;
+  }
+
   function renderOptions() {
     const exercise = mode.value;
+    const guided = guidedFormat();
     control('lesson-field').hidden = exercise !== 'koch';
+    control('koch-format-field').hidden = exercise !== 'koch';
+    kochHint.hidden = !guided;
+    kochHint.textContent = guided
+      ? session ? `Continuous plays one group of ${guided.size} characters at a time.`
+        : `This lesson uses ${guided.count} groups of ${guided.size} characters.`
+      : '';
     control('alphabet-field').hidden = !['recognize', 'groups', 'send'].includes(exercise);
     control('adaptive-field').hidden = exercise !== 'recognize';
-    control('count-field').hidden = Boolean(session) || !['koch', 'groups', 'words', 'callsigns', 'send'].includes(exercise);
-    control('size-field').hidden = !['koch', 'groups', 'send'].includes(exercise);
+    control('count-field').hidden = Boolean(session || guided) || !['koch', 'groups', 'words', 'callsigns', 'send'].includes(exercise);
+    control('size-field').hidden = Boolean(guided) || !['koch', 'groups', 'send'].includes(exercise);
     control('operator-field').hidden = exercise !== 'qso';
     control('custom-field').hidden = exercise !== 'custom';
     control('count-label').textContent = { words: 'Words per round', callsigns: 'Callsigns per round' }[exercise] || 'Groups per round';
@@ -170,7 +185,7 @@ export function mountPractice({
   function present(text, sending, feedback, delaySeconds) {
     setRound(text, sending, feedback);
     if (!sending) {
-      if (session) answer.focus({ preventScroll: true });
+      if (session || guidedFormat()) answer.focus({ preventScroll: true });
       playPrompt(delaySeconds);
     }
   }
@@ -195,14 +210,15 @@ export function mountPractice({
   }
 
   function start(continuous = false) {
-    const checkSize = ['koch', 'groups', 'send'].includes(mode.value);
-    const checkCount = ['koch', 'groups', 'words', 'callsigns', 'send'].includes(mode.value) && !continuous;
+    const guided = guidedFormat();
+    const checkSize = !guided && ['koch', 'groups', 'send'].includes(mode.value);
+    const checkCount = !guided && !continuous && ['koch', 'groups', 'words', 'callsigns', 'send'].includes(mode.value);
     const invalid = (checkSize && !size.reportValidity()) ||
       (checkCount && !count.reportValidity());
     if (invalid) return;
     const options = {
-      lesson: Number(lesson.value), alphabet: alphabet.value, count: continuous ? 1 : count.valueAsNumber,
-      size: size.valueAsNumber, custom: custom.value,
+      lesson: Number(lesson.value), alphabet: alphabet.value, count: continuous ? 1 : (guided?.count ?? count.valueAsNumber),
+      size: guided?.size ?? size.valueAsNumber, custom: custom.value,
     };
     try {
       const exercise = mode.value;
@@ -312,7 +328,7 @@ export function mountPractice({
     }
   }
 
-  for (const field of [mode, lesson, alphabet, adaptive]) field.addEventListener('change', () => {
+  for (const field of [mode, lesson, kochFormat, alphabet, adaptive]) field.addEventListener('change', () => {
     save();
     reset();
   });

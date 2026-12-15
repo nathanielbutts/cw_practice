@@ -34,6 +34,12 @@ export function lessonCharacters(lesson) {
   return kochOrder.slice(0, lesson + 1);
 }
 
+export function kochRoundFormat(lesson) {
+  if (lesson <= 2) return { count: 5, size: 2 };
+  if (lesson <= 5) return { count: 2, size: 5 };
+  return { count: 5, size: 5 };
+}
+
 function groups(characters, count, size, random) {
   return countOf(count, () => countOf(size, () => take(characters, random)).join('')).join(' ');
 }

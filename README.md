@@ -33,6 +33,7 @@ Select **Enable keying** to activate the on-screen pads alongside the keyboard a
 ## Phase 4 practice
 
 - **Koch lessons** start with K and M. A score of 90% or higher on an unrevealed round offers the next character. The lesson selector also allows direct selection.
+- In **Koch lessons**, choose **By lesson level** under **Koch round format** to get five groups of two for lessons 1–2, two groups of five for lessons 3–5, or five groups of five from lesson 6 onward. **Continuous** plays one group at a time at the selected lesson’s group size. Choose **Manual** to set your own round size.
 - **Character recognition, random groups, words, callsigns, and custom text** play a prompt for head copy. Type what you heard, then check or reveal the answer. Start a fresh round to generate another prompt.
 - Choose **Continuous** in any mode to work through one prompt at a time. Character recognition plays one character, Koch and random-group drills play one group, and Words and Callsigns play one item. Koch stays on the selected lesson. Sending practice offers one target group at a time. QSOs advance between receive and reply, then start a new contact. Custom text plays one word at a time and ends after the last word.
 - Press Enter or **Submit answer** to advance a listening prompt. Check your sending to advance a sending prompt or reply. You can replay or skip the current prompt. **End continuous** stops the session.

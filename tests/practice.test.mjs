@@ -3,7 +3,7 @@ import test from 'node:test';
 
 import { decodeMorse, encodeMorse } from '../js/core/morse.js';
 import {
-  kochOrder, lessonCharacters, qsoExchange, receivePrompt, scoreCopy, sendingPrompt,
+  kochOrder, kochRoundFormat, lessonCharacters, qsoExchange, receivePrompt, scoreCopy, sendingPrompt,
 } from '../js/core/practice.js';
 
 const random = () => 0.9;
@@ -16,6 +16,18 @@ test('Koch begins with KM and adds each supported lesson character once', () => 
   assert.equal(new Set(kochOrder).size, 40);
   assert.match(receivePrompt('koch', { lesson: 2, count: 3, size: 4 }, random),
     /^[KMR]{4}( [KMR]{4}){2}$/u);
+});
+
+test('guided Koch rounds progress from pairs to five-character groups', () => {
+  for (const [lesson, count, size] of [[1, 5, 2], [2, 5, 2], [3, 2, 5], [5, 2, 5], [6, 5, 5], [39, 5, 5]]) {
+    const format = kochRoundFormat(lesson);
+    assert.deepEqual(format, { count, size });
+    const prompt = receivePrompt('koch', { lesson, ...format }, random);
+    const result = prompt.split(' ');
+    assert.equal(result.length, count);
+    assert.ok(result.every(group => group.length === size));
+    assert.ok([...result.join('')].every(character => lessonCharacters(lesson).includes(character)));
+  }
 });
 
 test('listening and sending prompts respect their selected formats', () => {
