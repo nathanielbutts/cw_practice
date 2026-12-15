@@ -27,6 +27,7 @@ test('guided Koch rounds progress from pairs to five-character groups', () => {
     assert.equal(result.length, count);
     assert.ok(result.every(group => group.length === size));
     assert.ok([...result.join('')].every(character => lessonCharacters(lesson).includes(character)));
+    assert.equal(sendingPrompt({ kochLesson: lesson, ...format }, random), prompt);
   }
 });
 

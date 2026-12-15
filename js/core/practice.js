@@ -72,8 +72,9 @@ export function receivePrompt(mode, { lesson, alphabet, count, size, custom, rec
   }
 }
 
-export function sendingPrompt({ alphabet, count, size }, random = Math.random) {
-  return groups(alphabets[alphabet], count, size, random);
+export function sendingPrompt({ alphabet, count, size, kochLesson }, random = Math.random) {
+  const characters = kochLesson === undefined ? alphabets[alphabet] : lessonCharacters(kochLesson);
+  return groups(characters, count, size, random);
 }
 
 export function qsoExchange(operator, random = Math.random) {

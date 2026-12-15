@@ -39,6 +39,7 @@ Select **Enable keying** to activate the on-screen pads alongside the keyboard a
 - Press Enter or **Submit answer** to advance a listening prompt. Check your sending to advance a sending prompt or reply. You can replay or skip the current prompt. **End continuous** stops the session.
 - **Simulated QSO** alternates three incoming transmissions with guided replies. Send replies using the keyer or enter them in the reply field. The simulation generates a station and exchange locally.
 - **Sending practice** displays a target for the same keyboard, touch, or XIAO keyer used in the Keyer view. Use the round's check button to compare the decoded sending with the target.
+- Turn on **Use Koch lesson characters** in Sending practice to generate targets from your selected lesson. Use **By lesson level** for suggested group sizes or **Manual** to choose your own.
 
 Practice audio uses Signal settings. Scoring ignores whitespace and case and counts missing, extra, and substituted characters. The browser saves exercise preferences. Round results are shown on screen.
 
